@@ -22,6 +22,7 @@ import * as quota from './data/quota'
 import * as energyBalance from './data/energyBalance'
 import * as park from './data/park'
 import * as energyInfo from './data/energyInfo'
+import { UPGRADE_HANDLERS } from './data/upgrade'
 
 export const LOCAL_API_ON = process.env.LOCAL_API === 'on'
 
@@ -144,6 +145,11 @@ const rawHandlers = {
   'alerm/getPopupData': () => ok({ data: [], totalCount: '0' })
 }
 
+/** 升级 / 新增模块（双碳、计量表计、数据对接、节能分析、报表优化、权限、碳效码、绿电报表），见 data/upgrade.js */
+Object.keys(UPGRADE_HANDLERS).forEach((k) => {
+  rawHandlers[k] = (params) => ok(UPGRADE_HANDLERS[k](params || {}))
+})
+
 /** 处理器名统一转小写索引：接口名在页面里大小写并不统一（Tsg_… / tsg_…） */
 const handlers = {}
 Object.keys(rawHandlers).forEach((k) => { handlers[k.toLowerCase()] = rawHandlers[k] })
@@ -200,6 +206,8 @@ export function installLocalApi (axios) {
   // 调试钩子：调用统计 / 当前验证码 / 默认账号（验证码本就由客户端生成，仅用于自动化验证与排障）
   window.__localApi = {
     calls, captcha: captcha.current, account: ACCOUNT,
+    // 直接调用某个本地接口（排障用）
+    call: (key, params) => handle(key, params || {}),
     // 结构探测：record(true) 开启；shapes 为原始访问记录；summarize() 输出各接口被读取字段的类型摘要
     record: (on) => { recording = !!on; return shapes },
     shapes,

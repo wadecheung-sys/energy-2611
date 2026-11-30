@@ -16,6 +16,7 @@ import './assets/scss/variables.scss';
 import '../theme/index.css';
 import './assets/scss/base.scss';
 import './assets/scss/rewriteElement.scss';
+import './assets/scss/upgrade.scss';
 import promise from 'es6-promise';
 import Konva   from 'konva';
 

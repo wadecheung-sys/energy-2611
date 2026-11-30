@@ -6,39 +6,23 @@
       <img v-if="!isKs" :src="logo" alt="" class="header-logo">
 
       <div class="rt-bar">
-        <div class="right setting-btn">
-          <el-dropdown :hide-on-click="false" @command="onSettingBtn">
-              <span class="el-dropdown-link">
-                <i class="el-icon-setting"></i>
-              </span>
-            <el-dropdown-menu slot="dropdown">
-              <el-dropdown-item command="updatePwd">修改密码</el-dropdown-item>
-              <el-dropdown-item command="logout">退出登录</el-dropdown-item>
-            </el-dropdown-menu>
-          </el-dropdown>
-        </div>
-
         <div class="right setting-btn all-screen" @click="goAllScreen" title="全屏">
           <i class="el-icon-full-screen" :style="isAllScreen?'color:#13ec33;':'color:#fff;'"></i>
         </div>
 
-        <!-- <div class="right text-box" title="待办">
-          <span class="iconfont">&#xe611;</span>
-        </div> -->
-        <div class="btn-nygk-box">
-          <div class="btn-nygk" @click="toHome">驾驶舱</div>
-        </div>
-        <!-- <div class="right text-box" title="报警">
-          <span class="iconfont">&#xe652;</span>
-        </div> -->
-        <div class="right cases" @click="goCases">
-          <div class="cases-content">
-            <!-- <span class="iconfont">&#xe625;</span> -->
-            <!-- <div class="title">
-              行业解决方案
-            </div> -->
-          </div>
-
+        <!-- 用户菜单：用户名 + 修改密码 / 退出登录 -->
+        <div class="right setting-btn user-btn">
+          <el-dropdown :hide-on-click="false" @command="onSettingBtn" trigger="click">
+              <span class="el-dropdown-link">
+                <i class="el-icon-user-solid"></i>
+                <span class="uname">{{ uname }}</span>
+                <i class="el-icon-arrow-down el-icon--right"></i>
+              </span>
+            <el-dropdown-menu slot="dropdown">
+              <el-dropdown-item command="updatePwd">修改密码</el-dropdown-item>
+              <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
+            </el-dropdown-menu>
+          </el-dropdown>
         </div>
       </div>
     </el-header>
@@ -88,9 +72,6 @@
       this.screenFull();
     },
     methods: {
-      toHome(){
-        this.$router.push('/bigScreen')
-      },
       screenFull() {
         //监听f11事件
         window.addEventListener("keydown", (e)=>{
@@ -126,12 +107,6 @@
             this.quitConfirm();
             break;
         }
-      },
-      goCases () {
-        let routeData = this.$router.resolve({
-          path: '/casesIndex'
-        });
-        window.open(routeData.href, '_blank');
       },
       goAllScreen () {
         screenfull.toggle()
@@ -191,6 +166,23 @@
   cursor: pointer;
 }
 
+
+// 用户菜单
+.user-btn {
+  margin-right: 14px;
+  display: flex;
+  align-items: center;
+  height: 60px;
+  .el-dropdown-link {
+    display: inline-flex;
+    align-items: center;
+    color: $light;
+    cursor: pointer;
+    i.el-icon-user-solid { font-size: 22px; color: $positive-fa; padding: 0 6px 0 0; }
+    i.el-icon-arrow-down { font-size: 14px; padding: 0 0 0 4px; }
+    .uname { font-size: 14px; color: $light; }
+  }
+}
 .bg_tsg{
   background: url('../assets/images/newMenu/header.png') no-repeat;
 }
@@ -198,8 +190,6 @@
   font-family: 'YouSheBiaoTiHei';
   src: url('../assets/font/YouSheBiaoTiHei-2.ttf');
 }
-
-
   .header-warp {
     /*position: fixed;*/
     position: absolute;
@@ -216,20 +206,16 @@
     //background: url('../assets/images/newMenu/header_bg.png') no-repeat;
     background-size: 100% 100%;
     background-position: 100%;
-
-
     .header-bg {
       width: 100%;
       height: 100%;
     }
-
     .left {
       float: left;
     }
     .right {
       float: right;
     }
-
     .title-bar {
       letter-spacing: 7px;
       display: block;
@@ -243,7 +229,6 @@
       font-family: 'YouSheBiaoTiHei';
       @include gradual-text(bottom, #e0e6e9, #aed3f4);
     }
-
     .el-header {
       /*display: flex;*/
       text-align: left;
@@ -262,12 +247,10 @@
         left: 210px;
         top: 15px;
       }
-
       .rt-bar {
         /*flex: 1;*/
         line-height: 60px;
         text-align: left;
-
         .el-input__inner {
           color: red;
         }
@@ -276,7 +259,6 @@
           .el-input--small .el-input__inner {
             border: none;
           }
-
         }
         .header-box {
           width: 45px;
@@ -287,16 +269,13 @@
             height: 100%;
           }
         }
-
         .pwd-box {
           margin-left: 10px;
         }
-
         .text-box {
           color: $light;
           padding: 0 10px;
           cursor: pointer;
-
           .iconfont {
             font-size: $font-size-big;
           }
@@ -310,7 +289,6 @@
           background-color: #407298;
           transform: skewX(-30deg);
           cursor: pointer;
-
           .cases-content {
             transform: skewX(30deg);
           }
@@ -325,7 +303,6 @@
             font-size: $font-size-larger;
           }
         }
-
         .setting-btn {
           cursor: pointer;
           i {
@@ -334,7 +311,6 @@
             padding: 0 10px;
           }
         }
-
         .setting-box {
           padding: 0 5px;
           cursor: pointer;
@@ -343,10 +319,8 @@
             color: $positive-fa;
             padding: 0 10px;
           }
-
         }
       }
     }
-
   }
 </style>

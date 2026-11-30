@@ -44,6 +44,13 @@
   import xitongguanli from '@/assets/images/newMenu/xitongguanli.png';
   import shujubulu from '@/assets/images/newMenu/shujubulu.png';
   import moren from '@/assets/images/newMenu/moren.jpg';
+  import nenghaobaobiao from '@/assets/images/newMenu/nenghaobaobiao.png';
+  import jienengfenxi from '@/assets/images/newMenu/jienengfenxi.png';
+  import shuangtan from '@/assets/images/newMenu/shuangtan.png';
+  import jiliangbiaoji from '@/assets/images/newMenu/jiliangbiaoji.png';
+  import shujuduijie from '@/assets/images/newMenu/shujuduijie.png';
+  import lvdian from '@/assets/images/newMenu/lvdian.png';
+  import nengyuancaiji from '@/assets/images/newMenu/nengyuancaiji.png';
   import globalval from '@/utils/globalval'
  
   
@@ -59,6 +66,13 @@
           yongnengkaohe,
           xitongguanli,
           shujubulu,
+          nenghaobaobiao,
+          jienengfenxi,
+          shuangtan,
+          jiliangbiaoji,
+          shujuduijie,
+          lvdian,
+          nengyuancaiji,
           moren
         },
         curMenuId: '',
@@ -163,7 +177,8 @@
 
               //存放当前点击菜单
               setSession('curActiveMenuId', res[0].id);
-              this.$router.push(res[0].path);
+              // 首次进入模块时路由守卫会注册路由并重定向一次，vue-router 以 rejected promise 上报该重定向，属正常流程
+              this.$router.push(res[0].path).catch(() => {});
             });
           });
           this.enableclick=false//点击一次之后禁用菜单（防止在菜单更新前点击，出现问题），菜单更新完毕设置为可点击）
@@ -175,7 +190,7 @@
             });
             return false;
           }
-          this.$router.push(cur.path);
+          this.$router.push(cur.path).catch(() => {});
 
           //存放当前点击菜单
           setSession('curActiveMenuId', cur.id);
@@ -259,7 +274,7 @@
       .menu-item {
         text-align: center;
         width: 100%;
-        margin: 8px auto;
+        margin: 2px auto;
         color: $light;
 
         &.active, &.selected {
@@ -280,21 +295,22 @@
           background-image: url(../assets/images/newMenu/shouye.png);
           background-size: cover;
           cursor: pointer;
-          width: 80px;
-          height: 80px;
+          width: 56px;
+          height: 56px;
           margin: 0 auto;
         }
 
         .menu-item-box {
           //@at-rootwidth: 95px;
-          height: 58px;
-          line-height: 58px;
+          height: 44px;
+          line-height: 44px;
           margin: 0 auto;
           //background: url(../assets/images/newMenu/menu_item_bg.png) no-repeat;
           //background-size: cover;
           //cursor: pointer;
           img{
-            width: 55%;
+            width: 44px;
+            height: 44px;
           }
           .iconfont {
             font-size: 30px;
@@ -308,10 +324,11 @@
         }
 
         .title-bar {
-          font-size: $font-size-base;
+          font-size: 13px;
           color: #648396;
           position: relative;
-          margin: 5px 0;
+          margin: 0;
+          line-height: 16px;
         }
 
       }

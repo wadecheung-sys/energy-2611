@@ -132,7 +132,7 @@
             setSession("isPersistUser",response.data.is_persist_pwd);
             setSession("company_name",response.data.company_name);
 
-            this.$router.push('/bigScreen').catch(err => err);
+            this.$router.push('/summarySituation').catch(err => err);
 
           }else if(response.status === 205){
             this.$message.error(response.msg);

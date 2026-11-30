@@ -521,13 +521,6 @@ export const constantRouterMap = [
     type: 'layout'
   },
   {
-    path: '/bigScreen',
-    meta: {title: '数据大屏', noCache: true}, component: resolve => require(['../pages/bigScreen.vue'], resolve),
-    hidden: true,
-    children: [],
-    type: 'layout'
-  },
-  {
     path: '/index',//四类型
     component: resolve => require(['../pages/pageFrame.vue'], resolve),
     hidden: true,
