@@ -24,4 +24,4 @@ package-lock.json
 debug.log
 
 # 本地旧构建产物备份
-.run/dist_prev/
+.run/dist_*/

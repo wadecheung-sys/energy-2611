@@ -17,7 +17,7 @@
         </up-panel>
       </div>
       <div class="up-col" style="width:50%">
-        <up-panel title="单吨能耗 vs 国标值">
+        <up-panel title="单位吞吐量能耗 vs 国标值">
           <up-chart :option="perTonOpt" height="270px"></up-chart>
         </up-panel>
       </div>
@@ -31,7 +31,7 @@
         <el-table-column prop="kwh" label="用电量（kWh）" min-width="130"></el-table-column>
         <el-table-column prop="kwhPerHour" label="单机小时能耗（kWh/h）" min-width="160"></el-table-column>
         <el-table-column prop="throughput" label="作业量（TEU）" min-width="130"></el-table-column>
-        <el-table-column prop="perTon" label="单吨能耗（kWh/TEU）" min-width="160"></el-table-column>
+        <el-table-column prop="perTon" label="单位吞吐量能耗（kWh/TEU）" min-width="160"></el-table-column>
         <el-table-column prop="gb" label="国标值" width="100"></el-table-column>
         <el-table-column label="偏差" min-width="100"><template slot-scope="s"><span :style="{ color: s.row.gap > 0 ? '#ff6b6b' : '#3de08c' }">{{ s.row.gap > 0 ? '+' : '' }}{{ s.row.gap }}%</span></template></el-table-column>
         <el-table-column prop="tce" label="折标（tce）" width="100"></el-table-column>
@@ -58,7 +58,7 @@ export default {
     },
     kwhOpt () { return { color: [COLORS.blue], tooltip: TOOLTIP, grid: GRID, xAxis: Object.assign({ type: 'category', data: this.rows.map((r) => r.type) }, AXIS), yAxis: Object.assign({ type: 'value' }, AXIS), series: [Object.assign(barSeries('用电量', this.rows.map((r) => r.kwh), COLORS.blue), { barWidth: 26, label: { show: true, position: 'top', color: '#fff', fontSize: 11 } })] } },
     perTonOpt () {
-      return { color: [COLORS.cyan, COLORS.orange], tooltip: TOOLTIP, legend: { textStyle: { color: '#dfe9f5' }, top: 0 }, grid: GRID, xAxis: Object.assign({ type: 'category', data: this.rows.map((r) => r.type) }, AXIS), yAxis: Object.assign({ type: 'value' }, AXIS), series: [Object.assign(barSeries('单吨能耗', this.rows.map((r) => r.perTon), COLORS.cyan), { barWidth: 18 }), lineSeries('国标值', this.rows.map((r) => r.gb), COLORS.orange, { symbol: 'rect', symbolSize: 10, lineStyle: { type: 'dashed', width: 2, color: COLORS.orange } })] }
+      return { color: [COLORS.cyan, COLORS.orange], tooltip: TOOLTIP, legend: { textStyle: { color: '#dfe9f5' }, top: 0 }, grid: GRID, xAxis: Object.assign({ type: 'category', data: this.rows.map((r) => r.type) }, AXIS), yAxis: Object.assign({ type: 'value' }, AXIS), series: [Object.assign(barSeries('单位吞吐量能耗', this.rows.map((r) => r.perTon), COLORS.cyan), { barWidth: 18 }), lineSeries('国标值', this.rows.map((r) => r.gb), COLORS.orange, { symbol: 'rect', symbolSize: 10, lineStyle: { type: 'dashed', width: 2, color: COLORS.orange } })] }
     }
   },
   mounted () { this.load() },
@@ -67,7 +67,7 @@ export default {
     scale () {},
     summary (cols) { return ['合计', this.total.count, '', this.total.kwh.toLocaleString(), '', '', '', '', '', r2(this.total.tce), ''] },
     exportCsv () {
-      const head = ['设备类型', '数量', '运行时间(h)', '用电量(kWh)', '单吨能耗', '国标值', '偏差%', '折标(tce)']
+      const head = ['设备类型', '数量', '运行时间(h)', '用电量(kWh)', '单位吞吐量能耗', '国标值', '偏差%', '折标(tce)']
       const lines = [head.join(',')].concat(this.rows.map((r) => [r.type, r.count, r.runH, r.kwh, r.perTon, r.gb, r.gap, r.tce].join(',')))
       const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv' })
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '重点设备能耗报表_' + this.ptLabel + '.csv'; a.click()

@@ -10,7 +10,7 @@
       <div class="up-col" style="width:32%">
         <up-panel title="集团 / 分公司级组织机构">
           <template slot="extra"><el-button type="text" size="small" @click="addOrg">新增</el-button></template>
-          <el-tree :data="orgTree" :props="{ label: 'name', children: 'children' }" default-expand-all :expand-on-click-node="false" @node-click="pickOrg" style="background:transparent;color:#dfe9f5"></el-tree>
+          <el-tree :data="orgTree" :props="{ label: 'name', children: 'children' }" node-key="id" :default-expanded-keys="[1, 10]" :expand-on-click-node="false" @node-click="pickOrg" style="background:transparent;color:#dfe9f5"></el-tree>
         </up-panel>
       </div>
       <div class="up-col" style="width:68%">
@@ -24,7 +24,7 @@
             <li><span class="k">数据范围</span><span class="v">{{ org.parent ? '本单位' : '集团及所属单位' }}</span></li>
           </ul>
           <div class="up-desc" v-else>选择左侧机构查看信息。</div>
-          <div class="up-desc up-mt12">组织机构按集团 → 分公司 → 班组三级维护，角色与数据权限随机构层级继承。</div>
+          <div class="up-desc up-mt12">组织机构按集团 → 分公司 → 部门 → 班组四级维护，角色与数据权限随机构层级继承。</div>
         </up-panel>
       </div>
     </div>
@@ -114,7 +114,7 @@ export default {
     return { tab: 'org', orgs: [], roles: [], allUsers: [], org: null, q: '', dlg: { show: false, title: '', kind: '', form: {} } }
   },
   computed: {
-    menuNames () { return ['首页', '公司用能', '单位能耗', '用能考核', '能耗报表', '节能分析', '双碳管理', '计量表计', '数据对接', '绿电能源', '能源采集', '数据补录', '系统管理'] },
+    menuNames () { return ['首页', '用能考核', '能耗分析', '节能分析', '能耗报表', '双碳管理', '计量表计', '数据对接', '绿电能源', '能源采集', '数据补录', '系统管理'] },
     orgTree () {
       const build = (pid) => this.orgs.filter((o) => o.parent === pid).map((o) => ({ id: o.id, name: o.name, children: build(o.id) }))
       return build(null)

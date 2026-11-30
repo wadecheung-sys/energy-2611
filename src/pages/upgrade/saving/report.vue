@@ -15,7 +15,7 @@
     <div class="up-grid-4" style="margin-bottom:12px">
       <up-kpi label="用电量" :value="s.elec" unit="万kWh" :sub="s.elecYoy" tone="blue"></up-kpi>
       <up-kpi label="综合能耗" :value="s.tce" unit="tce" tone="cyan"></up-kpi>
-      <up-kpi label="单吨能耗变化" :value="s.perTonChange" unit="%" tone="green"></up-kpi>
+      <up-kpi label="单位吞吐量能耗变化" :value="s.perTonChange" unit="%" tone="green"></up-kpi>
       <up-kpi label="评估节电量" :value="s.savedKwh" unit="kWh" :sub="s.savedTce" sub-unit=" tce" tone="orange"></up-kpi>
     </div>
 

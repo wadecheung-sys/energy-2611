@@ -1,14 +1,14 @@
 <template>
   <div class="up-page">
     <div class="up-toolbar">
-      <div class="up-desc">不同维度（综合、公司级、设备、泊位区域、班组）的日 / 月 / 年总能耗、单吨能耗，与目标值、同期横向纵向比对。</div>
+      <div class="up-desc">不同维度（综合、公司级、设备、泊位区域、班组）的日 / 月 / 年总能耗、单位吞吐量能耗，与目标值、同期横向纵向比对。</div>
       <up-filter v-model="query.ptype" :dim="query.dim" :dims="dims" @change="onChange"></up-filter>
     </div>
 
     <div class="up-grid-5" style="margin-bottom:12px">
       <up-kpi label="总能耗（折标）" :value="s.tce" unit="tce" tone="blue" size="30px"></up-kpi>
       <up-kpi label="用电量" :value="s.elec" unit="万kWh" :sub="s.yoy" tone="cyan"></up-kpi>
-      <up-kpi label="单吨能耗" :value="s.perTon" unit="kWh/TEU" :sub="s.mom" trend-text="环比" tone="orange"></up-kpi>
+      <up-kpi label="单位吞吐量能耗" :value="s.perTon" unit="kWh/TEU" :sub="s.mom" trend-text="环比" tone="orange"></up-kpi>
       <up-kpi label="目标值（万kWh）" :value="s.target" tone="purple"></up-kpi>
       <up-kpi label="目标完成率" :value="s.rate" unit="%" tone="green"></up-kpi>
     </div>
@@ -25,7 +25,7 @@
         <el-table-column prop="elec" label="用电量（万kWh）" min-width="130"></el-table-column>
         <el-table-column prop="tce" label="折标煤（tce）" min-width="120"></el-table-column>
         <el-table-column prop="throughput" label="吞吐量（TEU）" min-width="130"></el-table-column>
-        <el-table-column prop="perTon" label="单吨能耗（kWh/TEU）" min-width="150"></el-table-column>
+        <el-table-column prop="perTon" label="单位吞吐量能耗（kWh/TEU）" min-width="150"></el-table-column>
         <el-table-column prop="gb" label="国标值" min-width="100">
           <template slot-scope="s"><span :style="{ color: s.row.perTon > s.row.gb ? '#ff6b6b' : '#3de08c' }">{{ s.row.gb }}</span></template>
         </el-table-column>

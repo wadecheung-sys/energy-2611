@@ -65,6 +65,7 @@ async function main () {
     console.log('EXPR:', JSON.stringify(r))
   }
   if (process.env.POST_EXPR_FILE) console.log('POST:', JSON.stringify(await ev('(function(){ ' + io_read(process.env.POST_EXPR_FILE) + ' })()')))
+  if (process.env.SHOT) { const s = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(process.env.SHOT, Buffer.from(s.result.data, 'base64')); console.log('shot:', process.env.SHOT) }
   console.log('errors captured:', errors.length)
   if (process.env.NET) { console.log('net failures:', netFail.length); [...new Set(netFail)].slice(0, 30).forEach((f) => console.log('  NET ' + f.slice(0, 220))) }
   ;[...new Set(errors)].slice(0, N).forEach((e, i) => console.log('\n#' + i + ' ' + e.replace(/webpack-internal:\/\/\/[^!]+!\//g, '').slice(0, 600)))

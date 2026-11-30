@@ -1,11 +1,11 @@
 <template>
   <div class="up-page">
     <div class="up-toolbar">
-      <div class="up-desc">能耗异常诊断：能耗偏离基准值报警、单吨能耗预警，自动给出原因判断与处置建议。</div>
+      <div class="up-desc">能耗异常诊断：能耗偏离基准值报警、单位吞吐量能耗预警，自动给出原因判断与处置建议。</div>
       <el-radio-group v-model="kind" size="small" @change="filter">
         <el-radio-button label="">全部</el-radio-button>
         <el-radio-button label="能耗偏离基准">能耗偏离基准</el-radio-button>
-        <el-radio-button label="单吨能耗预警">单吨能耗预警</el-radio-button>
+        <el-radio-button label="单位吞吐量能耗预警">单位吞吐量能耗预警</el-radio-button>
       </el-radio-group>
     </div>
 
@@ -13,7 +13,7 @@
       <up-kpi label="诊断条目" :value="s.total || 0" unit="条" tone="blue"></up-kpi>
       <up-kpi label="高等级" :value="s.high || 0" unit="条" tone="red"></up-kpi>
       <up-kpi label="能耗偏离基准" :value="s.dev || 0" unit="条" tone="orange"></up-kpi>
-      <up-kpi label="单吨能耗预警" :value="s.perTon || 0" unit="条" tone="cyan"></up-kpi>
+      <up-kpi label="单位吞吐量能耗预警" :value="s.perTon || 0" unit="条" tone="cyan"></up-kpi>
     </div>
 
     <div class="up-row stretch">
@@ -38,7 +38,7 @@
         <el-table-column prop="base" label="基准值（kWh）" min-width="110"></el-table-column>
         <el-table-column prop="actual" label="实际值（kWh）" min-width="110"></el-table-column>
         <el-table-column label="偏差" min-width="100"><template slot-scope="s"><span :style="{ color: s.row.dev > 30 ? '#ff6b6b' : '#ffb14a' }">+{{ s.row.dev }}%</span></template></el-table-column>
-        <el-table-column prop="perTon" label="单吨能耗" width="100"></el-table-column>
+        <el-table-column prop="perTon" label="单位吞吐量能耗" width="100"></el-table-column>
         <el-table-column prop="threshold" label="预警阈值" width="100"></el-table-column>
         <el-table-column label="等级" width="70"><template slot-scope="s"><up-tag :text="s.row.level"></up-tag></template></el-table-column>
         <el-table-column prop="cause" label="原因判断" min-width="170"></el-table-column>
