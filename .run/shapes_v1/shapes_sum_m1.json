@@ -1,0 +1,284 @@
+{
+ "Common/get_factory_category_list": [
+  "array  data_list   [get4,len31,idx4]",
+  "array  data_list[].id   [get4,len16,str2,keys6]"
+ ],
+ "efficiency_data/get_area_tree": [
+  "array     [len16]",
+  "array  check_list   [get3,len3]",
+  "array  data_list   [get3,len6]"
+ ],
+ "Efficiency_data/get_tab_title": [
+  "array  data_list   [get1,len4,idx1]",
+  "array  data_list[].id   [get1,len6,str1]"
+ ],
+ "efficiency_data/get_tab_title": [
+  "array  data_list   [get2,len17,idx1]",
+  "array  data_list[].id   [get1,len10,str1,keys1]"
+ ],
+ "Efficiency_ranking/index": [
+  "leaf   data_list   [get4]",
+  "array  data_list.table_title   [get2,len11]",
+  "array  data_list.table_content   [get2,len35,indexOf2,reduce2]",
+  "string page   [get2,str2]",
+  "string total_rows   [get2,str2]"
+ ],
+ "Common/get_category_tree2": [
+  "array  data_list   [get3,len24,idx3]",
+  "array  data_list[].category_id   [get1,len9,str1,keys2]",
+  "array  data_list[].id   [get2,len10,str1,keys2]"
+ ],
+ "common/get_category_tree2": [
+  "array  data_list   [get1,len8]",
+  "array  data_list.check_list   [get1,len1]"
+ ],
+ "Efficiency_compare/index": [
+  "leaf   data_list   [get6]",
+  "leaf   data_list.amount   [get2]",
+  "array  data_list.amount.data   [get3,len4]",
+  "leaf   data_list.per_square   [get2]",
+  "array  data_list.per_square.data   [get3,len4]",
+  "array  data_list.amount.legend   [get4,len1,idx3]",
+  "array  data_list.amount.xAxis   [get1,len1]",
+  "array  data_list.amount.mubiao   [get1,len1]",
+  "array  data_list.amount.legend[]   [len3]",
+  "array  data_list.per_square.legend   [get4,len1,idx3]",
+  "array  data_list.per_square.xAxis   [get1,len1]",
+  "array  data_list.per_square.mubiao   [get1,len1]",
+  "array  data_list.per_square.legend[]   [len3]",
+  "array  data_list.table_title   [get1,len1]",
+  "array  data_list.table_content   [get1,len3]"
+ ],
+ "Energy_assessment/index": [
+  "array  list   [get1,forEach]",
+  "array  unit   [get1,len1]",
+  "array  title   [get1,len3]"
+ ],
+ "Energy_assessment/overview": [
+  "array  elec_num   [get1,len1]",
+  "array  water_num   [get1,len1]",
+  "array  gas_num   [get1,len1]",
+  "array  title   [get1,len3]",
+  "leaf   tce   [get3]",
+  "array  tce.sub_pre   [get1,len5]",
+  "array  tce.sub_last   [get2,len5]",
+  "array  tce.sub_pre.text   [get1,len1]",
+  "array  tce.sub_pre.value   [get1,len1]",
+  "leaf   tce.sub_pre.status   [get2]",
+  "array  tce.sub_last.text   [get1,len1]",
+  "array  tce.sub_last.value   [get1,len1]",
+  "leaf   tce.sub_last.status   [get2]"
+ ],
+ "common/get_factory_by_project": [
+  "array  data_list   [get3,len17,idx3]",
+  "array  data_list[].id   [get2,len15,str2,keys3]",
+  "array  data_list[].name   [get1,len1,keys1]"
+ ],
+ "common/get_room_by_factory": [
+  "array  data_list   [get1,len7,idx2]",
+  "array  data_list[].id   [get1,len7,str1,keys1]",
+  "array  data_list[].name   [get1,len5]"
+ ],
+ "Efficiency_balance/index": [
+  "leaf   data_list   [get8]",
+  "object data_list.value   [get1,keys1]",
+  "array  data_list.info   [get1,len2]",
+  "array  data_list.detail   [get1,len7]",
+  "array  data_list.chart   [get4,len1]",
+  "array  data_list.chart.data   [get3,len2]",
+  "array  data_list.list   [get1,len4]",
+  "number data_list.info.avg   [get2,num2,toFixed]",
+  "array  data_list.chart.title   [get5,len3,indexOf3,slice]",
+  "array  data_list.chart.xAxis   [get1,len1]",
+  "array  data_list.info.name   [get1,len1]",
+  "array  data_list.detail.fzl   [get1,len1]",
+  "array  data_list.detail.dnzl   [get1,len1]",
+  "array  data_list.detail.fpgyd   [get1,len1]",
+  "array  data_list.detail.ydaq   [get1,len1]",
+  "array  data_list.detail.loss   [get1,len1]",
+  "array  data_list.detail.zfny   [get1,len1]"
+ ],
+ "energy_flow/get_select_list": [
+  "array  data_list   [get1,len4,idx1]",
+  "array  data_list[].category_id   [get1,len6,str1]"
+ ],
+ "energy_flow/index": [
+  "leaf   data_list   [get1]",
+  "leaf   data_list.flow   [get2]",
+  "array  data_list.flow.nodes   [get1,len1]",
+  "array  data_list.flow.links   [get1,len2]",
+  "leaf   data_list.accumulation   [get3]",
+  "array  data_list.accumulation.legend   [get1,len1]",
+  "array  data_list.accumulation.data   [get1,len1]",
+  "string data_list.accumulation.title   [get1,str1,toString]",
+  "leaf   data_list.rate   [get3]",
+  "array  data_list.rate.legend   [get1,len1]",
+  "array  data_list.rate.data   [get1,len1]",
+  "string data_list.rate.title   [get1,str1,toString]",
+  "leaf   data_list.total   [get1]",
+  "leaf   data_list.flow.links.-1   [get3]",
+  "array  data_list.flow.links.-1.source   [get2,len3,indexOf]"
+ ],
+ "Efficiency_demand/index": [
+  "array  table   [get1,len15,indexOf,reduce]",
+  "array  unit   [get1,len1]",
+  "leaf   graph   [get4]",
+  "leaf   graph.total_max   [get2]",
+  "array  graph.total_max.time   [get1,len3]",
+  "array  graph.total_max.max_value   [get1,len3]",
+  "array  line   [get2,len3,forEach]",
+  "array  graph.list   [get2,len3,forEach]",
+  "array  x_axis   [get1,len1]"
+ ],
+ "synthesize_energy_3d/get_energy_info": [
+  "object all_type_energy_year_sum   [get1,keys1]",
+  "leaf   broken_line   [get2]",
+  "leaf   broken_line.elec   [get6]",
+  "array  broken_line.elec.operation_data_day_data_unit   [get2,len6]",
+  "array  broken_line.title   [get4,len2,forEach2]",
+  "array  broken_line.seriesNamePre   [get2,len2]",
+  "array  broken_line.elec.before   [get2,len2]",
+  "array  broken_line.seriesNameCur   [get2,len2]",
+  "array  broken_line.elec.current   [get2,len2]",
+  "object all_type_energy_sum_list   [get2,keys2]",
+  "array  selected_area_category_name   [get2,len2]",
+  "array  company_profile   [get1,len4,forEach]",
+  "array  project_factorys   [get2,len1,keys1]",
+  "leaf   elec_category_tree_datas   [get2]",
+  "array  elec_category_tree_datas.category_tree   [get2,len2]",
+  "array  selected_area_category_id   [get2,len8,str1]"
+ ],
+ "photovoltaic_manage/energyFlowDiagram": [
+  "array  realtime_data   [get1,len1]",
+  "array  energy_flow_diagram   [get1,len14]",
+  "array  photovoltaic_rate   [get1,len1]",
+  "array  bms_rate   [get1,len1]",
+  "array  electricity_rate   [get1,len1]"
+ ],
+ "Tsg_overall_trend/get_company_ksmt_flow_data": [
+  "array  data   [get1,len25,indexOf,reduce]",
+  "array  total_rows   [get1,len6]"
+ ],
+ "Tsg_overall_trend/get_company_ksmt_flow": [
+  "array     [len10]"
+ ],
+ "Tsg_overall_trend/overall_data": [
+  "array     [len29]",
+  "leaf   tce_year_echart   [get2]",
+  "array  tce_year_echart.prev_year   [get4,len8]",
+  "array  tce_year_echart.current_year   [get4,len8]",
+  "array  tce_year_echart.rate_year   [get4,len8]",
+  "array  ep_year_on_year   [get3,len3]",
+  "array  qf_year_on_year   [get2,len2]",
+  "array  gqf_year_on_year   [get2,len2]",
+  "array  derv_year_on_year   [get2,len2]",
+  "array  gasoline_year_on_year   [get2,len2]",
+  "array  ep_month_total_sum   [get3,len2]",
+  "array  ep_chain_ratio   [get3,len5]",
+  "array  qf_month_total_sum   [get2,len2]",
+  "array  gqf_month_total_sum   [get1,len1]",
+  "array  gqf_chain_ratio   [get1,len1]",
+  "array  derv_month_total_sum   [get1,len1]",
+  "array  derv_chain_ratio   [get1,len1]",
+  "array  gasoline_month_total_sum   [get1,len1]",
+  "array  gasoline_chain_ratio   [get1,len1]",
+  "leaf   ep_month_echart   [get1]",
+  "array  ep_month_echart.current_month   [get3,len5]",
+  "array  ep_month_echart.prev_month   [get3,len5]",
+  "array  qf_chain_ratio   [get1,len1]"
+ ],
+ "Tsg_overall_trend/overall_rate": [
+  "array  data   [get4,len6]",
+  "array     [len18]",
+  "leaf   month_rate   [get12]",
+  "array  month_rate.month_elec   [get3,len5]",
+  "array  month_rate.month_water   [get3,len5]",
+  "array  month_rate.month_gas   [get3,len5]",
+  "array  month_rate.month_oil   [get3,len5]",
+  "array  data.elec_tce   [get3,len5]",
+  "array  data.water_tce   [get3,len5]",
+  "array  data.gas_tce   [get3,len5]",
+  "array  data.oil_tce   [get3,len5]",
+  "array  target_enery   [get1,len1]",
+  "array  year_compare_enery   [get1,len1]",
+  "array  year_throughput   [get2,len2]",
+  "array  all_energy   [get2,len2]",
+  "array  month_compare_enery   [get1,len1]",
+  "array  average_enery   [get2,len2]",
+  "array  month_average_enery   [get1,len1]",
+  "array  keynote_device   [get2,len2]",
+  "array  data.elec   [get4,len6]",
+  "array  data.water   [get4,len6]",
+  "array  data.gas   [get4,len6]",
+  "array  data.derv_oil   [get1,len1]",
+  "array  data.gas_oil   [get1,len1]",
+  "array  data.oil   [get3,len5]",
+  "array  safe_run_day   [get1,len1]",
+  "array  all_month_energy   [get1,len1]",
+  "array  industry_standard   [get1,len1]",
+  "array  all_alerm   [get1,len1]"
+ ],
+ "Tsg_overall_trend/index": [
+  "leaf   data_top_list   [get6]",
+  "array  data_top_list.qualified   [get1,len2]",
+  "array  data_top_list.target   [get1,len3]",
+  "array  data_top_list.table_content   [get3,len30,indexOf2,reduce2]",
+  "array  data_top_list.table_title   [get1,len5]",
+  "array  data_top_list.table_title.rank   [get1,len1]",
+  "array  data_top_list.table_title.area   [get1,len1]",
+  "array  data_top_list.table_title.amount   [get1,len1]",
+  "array  data_top_list.table_title.per_population   [get1,len1]"
+ ],
+ "alerm/getPopupData": [
+  "array  data   [get2,len3]",
+  "string totalCount   [get1,str1]"
+ ],
+ "Tsg_company_trend/index": [
+  "array     [len9]",
+  "leaf   energy_data   [get1]",
+  "leaf   energy_data.data   [get1]",
+  "leaf   energy_data.data.water   [get1]",
+  "leaf   energy_data.rate   [get8]",
+  "array  energy_data.rate.water   [get2,len4]",
+  "array  energy_data.rate.elec   [get2,len4]",
+  "array  energy_data.rate.gas   [get2,len4]",
+  "array  energy_data.rate.oil   [get2,len4]",
+  "leaf   ep_month_echart   [get2]",
+  "array  ep_year_total_sum   [get1,len1]",
+  "array  ep_chain_ratio   [get1,len1]",
+  "array  qf_year_total_sum   [get1,len1]",
+  "array  qf_chain_ratio   [get1,len1]",
+  "array  oil_year_total_sum   [get1,len1]",
+  "array  oil_chain_ratio   [get1,len1]",
+  "array  gqf_year_total_sum   [get1,len1]",
+  "array  gqf_chain_ratio   [get1,len1]"
+ ],
+ "Tsg_map/getmapdata": [
+  "array     [len4]"
+ ],
+ "park_energy_loss/index": [
+  "array     [len19]",
+  "array  year_water_power   [get1,len1]",
+  "array  year_gas_power   [get1,len1]",
+  "array  year_elec_power   [get1,len1]",
+  "array  project_safe_run_day   [get2,len1,str1]",
+  "array  total_power   [get2,len1,str1]",
+  "array  build_area   [get2,len1,str1]",
+  "array  person_number   [get2,len1,str1]",
+  "array  factory_name   [get2,len2]",
+  "array  month_area_power   [get2,len1,str1]",
+  "array  month_person_power   [get2,len1,str1]",
+  "array  month_timely_solve_alerm   [get2,len1,str1]",
+  "array  month_alerm   [get2,len1,str1]"
+ ],
+ "Park_energy_loss/get_top_table": [
+  "string table   [get2,str1]",
+  "array  top_num   [get2,len3]"
+ ],
+ "Park_energy_loss/get_compare_power": [
+  "array  unit   [get1,len1]",
+  "array  last_year_power   [get1,len1]",
+  "array  current_year_power   [get1,len1]",
+  "array  growth_rate   [get1,len1]"
+ ]
+}

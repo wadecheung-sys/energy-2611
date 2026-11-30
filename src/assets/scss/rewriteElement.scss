@@ -1,0 +1,157 @@
+@charset "utf-8";
+//重写element组件 by：mafang 2020-10-28
+
+//筛选块-重写筛选项
+.condition-warp {
+  .el-form--inline {
+    .el-form-item--small {
+      &.el-form-item {
+        margin-bottom: 0;
+      }
+    }
+  }
+}
+
+.el-table__fixed-body-wrapper{
+  tbody{
+    tr{
+      td:first-child{
+        background-color: rgba(9,3,0,1);
+      }
+    }
+  }
+}
+
+//重置禁用输入框样式
+.el-input.is-disabled{
+  .el-input__inner,.el-textarea__inner {
+    color: $textColor;
+    border-color: $dialog-border-color;
+    -webkit-box-shadow: inset 0 0 5px $dialog-border-color;
+    box-shadow: inset 0 0 5px $dialog-border-color;
+  }
+}
+
+//弹框样式重写
+.gg-dialog {
+  //树
+  .el-tree {
+    .el-tree-node__content {
+      color: $textColor;
+
+      &:hover{
+        background-color:$dialog-border-color;
+      }
+    }
+    .el-tree-node:focus > .el-tree-node__content {
+      background-color: $dialog-border-color;
+    }
+  }
+
+  .box-title{
+    color: $textColor;
+  }
+
+  //textarea
+  textarea {
+    background: $light;
+    color: $textColor;
+    outline: none;
+    border-color: $dialog-border-color;
+    box-shadow: inset 0 0 5px $dialog-border-color;
+  }
+
+  //输入框
+  .el-input__inner,.el-textarea__inner {
+    color: $textColor;
+    border-color: $dialog-border-color;
+    box-shadow: inset 0 0 5px $dialog-border-color;
+  }
+
+  //单选按钮
+  @mixin radio-inner {
+    background-color: #fff;
+    border: 1px solid #dcdfe6;
+  }
+  .el-radio__inner {
+    @include radio-inner;
+  }
+  .el-radio__input.is-checked {
+    .el-radio__inner {
+      @include radio-inner;
+    }
+  }
+
+  &.el-message-box {
+    background-color: $light;
+    color: $textColor;
+
+    .el-message-box__title {
+      color: $textColor;
+    }
+    .el-message-box__input {
+      padding-top: 0;
+      .el-textarea__inner {
+        resize: none;
+        height: 150px;
+        background: $light;
+        color: $textColor;
+        border: none;
+      }
+    }
+  }
+
+  .el-table {
+    thead {
+      tr {
+        color: $light;
+        th{
+          background-color: $positive;
+        }
+      }
+    }
+    tr {
+      background-color: $light;
+      color: $textColor;
+
+      //各种表格hover重写
+      &:hover td {
+        background-color: $dialogTableHover;
+      }
+
+      &.el-table__row:hover {
+        background-color: $dialogTableHover;
+      }
+    }
+    .el-table__body tr.el-table__row:hover > td,
+    .el-table__body tr.hover-row:hover > td {
+      background-color: $dialogTableHover;
+    }
+
+  }
+
+  .el-pagination {
+    padding: $box-inner-gap 0 $box-inner-gap;
+    text-align: right;
+  }
+
+  .el-pagination.is-background .btn-prev,
+  .el-pagination.is-background .btn-next,
+  .el-pagination.is-background .el-pager li {
+    background: $btn_default_bg;
+    color: $light;
+  }
+
+  .el-pagination span:not([class*=suffix]),
+  .el-pagination button,
+  .el-pagination__editor.el-input .el-input__inner {
+    color: $textColor;
+  }
+
+  .el-tag{
+    &.el-tag--info{
+      color: $light;
+    }
+  }
+
+}

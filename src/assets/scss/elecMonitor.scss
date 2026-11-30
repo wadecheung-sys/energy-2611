@@ -1,0 +1,194 @@
+@charset "utf-8";
+
+/*每种类型的设备 断路器位置样式重写*/
+.monitor-template-wrap .monitor-warp .monitor-item{
+
+  .switch-box{
+    .num{
+      position: relative;
+      right: -14px;
+      top: 5px;
+    }
+  }
+  .switch-wrap{
+    position: absolute;
+    background-image: url('../../assets/images/power_monitor/highVoltage/arrowgreen.png');
+    background-size:17px 60px;
+    background-repeat: no-repeat;
+    width:17px;
+    height:75px;
+  }
+  .duanluqi-wrap{
+    position: absolute;
+    background: #00d851;
+    width:10px;
+    height:24px;
+  }
+
+  .jdd-wrap{
+    position: absolute;
+    background-image: '../images/power_monitor/gaoya/jdd_close.png';
+    width:15px;
+    height: 20px;
+  }
+
+  .type1{
+    .switch-box{
+      left: 0;
+    }
+  }
+
+  .type3{
+    .switch-box{
+      left: 25px;
+      top: 75px;
+    }
+  }
+  .type6{
+    .switch-box{
+      left: -44px;
+      top: 70px;
+    }
+  }
+  .type7{
+    .switch-box{
+      left: 5px;
+      top:63px;
+    }
+  }
+  .type8{
+    .switch-box{
+      left: 5px;
+      top:63px;
+    }
+  }
+  .type15{
+    .switch-box{
+      left: -48px;
+      top: 66px;
+    }
+  }
+  .type16{
+    .switch-box{
+      left: 22px;
+      top: 66px;
+    }
+  }
+  .type32 {  //
+
+  }
+  .type33 {
+
+  }
+  .type34 {
+    .switch-green {
+      background-image: url('../../assets/images/power_monitor/highVoltage/arrowgreen.png');
+      top:32px;
+      left:26px;
+    }
+    .switch-red {
+      background-image: url('../../assets/images/power_monitor/highVoltage/arrowred.png');
+      top:20px;
+      left:26px;
+    }
+    .duanluqi-red{
+      background: red;
+      top:20px;
+      left:30px;
+    }
+    .duanluqi-green{
+      top:50px;
+      left:30px;
+      background: #00d851;
+    }
+  }
+  .type9 {
+    .switch-red{
+      background-image: url('../../assets/images/power_monitor/highVoltage/arrowred.png');
+      top:34px;
+      left: 48px;
+    }
+    .switch-green{
+      background-image: url('../../assets/images/power_monitor/highVoltage/arrowgreen.png');
+      top:34px;
+      left: 48px;
+    }
+    .duanluqi-red{
+      background: red;
+      top:50px;
+      left:52px;
+    }
+    .duanluqi-green{
+      top:50px;
+      left:52px;
+      background: #00d851;
+    }
+    .jdd-red {
+      background-image: url('../../assets/images/power_monitor/gaoya/jdd_close.png');
+      left:70px;
+      top:145px;
+    }
+    .jdd-green {
+      background-image: url('../../assets/images/power_monitor/gaoya/jdd_open.png');
+      left:70px;
+      top:145px;
+    }
+  }
+  .type27 {
+    .switch-red{
+      background-image: url('../../assets/images/power_monitor/highVoltage/arrowred.png');
+      top:30px;
+      left: 70px;
+    }
+    .switch-green{
+      background-image: url('../../assets/images/power_monitor/highVoltage/arrowgreen.png');
+      top:30px;
+      left: 70px;
+    }
+    .duanluqi-red{
+      background: red;
+      top:50px;
+      left:73px;
+    }
+    .duanluqi-green{
+      top:50px;
+      left:73px;
+      background: #00d851;
+    }
+  }
+  .type35 {
+
+  }
+  .type36 {
+    .switch-red{
+      background-image: url('../../assets/images/power_monitor/highVoltage/arrowred.png');
+      top:34px;
+      left: 28px;
+    }
+    .switch-green{
+      background-image: url('../../assets/images/power_monitor/highVoltage/arrowgreen.png');
+      top:34px;
+      left: 28px;
+    }
+    .duanluqi-red{
+      background: red;
+      top:50px;
+      left:32px;
+    }
+    .duanluqi-green{
+      top:50px;
+      left:32px;
+      background: #00d851;
+    }
+  }
+  .type37{
+
+  }
+  .type38 {
+
+  }
+
+}
+
+
+

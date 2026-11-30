@@ -1,0 +1,73 @@
+{
+ "OilcatMonitor/get_list": [
+  "array  data_list   [get1,len25,indexOf2,reduce2]",
+  "string page_no   [get1,str1]",
+  "string page_size   [get1,str1]",
+  "string total_rows   [get1,str1]"
+ ],
+ "common/get_factory_by_project": [
+  "array  data_list   [get8,len20,idx8]",
+  "array  data_list[].id   [get8,len32,str4,keys6]"
+ ],
+ "common/get_room_by_factory": [
+  "array  data_list   [get4,len22,idx4]",
+  "array  data_list[].id   [get4,len16,str2]"
+ ],
+ "elec_analysis/index": [
+  "leaf   pie   [get8]",
+  "array  pie.category_id   [get2,len2]",
+  "array  pie.parent_category_id   [get2,len2]",
+  "leaf   table   [get4]",
+  "array  table.content   [get2,len26,indexOf2,reduce2]",
+  "array  table.title   [get2,len8]",
+  "array  pie.data   [get4,forEach2]",
+  "leaf   compare   [get24]",
+  "leaf   compare.now   [get16]",
+  "array  compare.now.data   [get8,len10]",
+  "array  compare.now.xAxis   [get4,len4]",
+  "array  compare.now.name   [get4,len4]",
+  "leaf   compare.last   [get8]",
+  "array  compare.last.name   [get4,len4]",
+  "array  compare.last.data   [get4,len4]"
+ ],
+ "oilcar_report/getTree": [
+  "array  data_list   [get1,len4,forEach]"
+ ],
+ "Common/get_category_tree": [
+  "array  data_list   [get1,len5]"
+ ],
+ "elec_report/index": [
+  "array  project_time   [get1,len1,str1,split]"
+ ],
+ "alerm/getPopupData": [
+  "array  data   [get4,len6]",
+  "string totalCount   [get2,str2]"
+ ],
+ "report/queryv3": [
+  "array     [len22,forEach,indexOf,reduce]"
+ ],
+ "cooling_system/getCoolingTowerData": [
+  "leaf   device   [get2]",
+  "leaf   device.environment   [get1]",
+  "object device.environment.one   [get1,keys1]",
+  "leaf   real_data   [get1]",
+  "object device.cooling_tower   [get1,keys1]",
+  "leaf   real_data.TG277:a1_b1:lqtf1   [get1]",
+  "leaf   real_data.TG277:a1_b1:lqts1   [get1]",
+  "leaf   real_data.TG277:a1_b1:lqtf2   [get1]",
+  "leaf   real_data.TG277:a1_b1:lqts2   [get1]",
+  "leaf   real_data.TG277:a1_b1:lqtf3   [get1]",
+  "leaf   real_data.TG277:a1_b1:lqts3   [get1]",
+  "leaf   real_data.TG277:a1_b1:lqtf4   [get1]",
+  "leaf   real_data.TG277:a1_b1:lqts4   [get1]"
+ ],
+ "light/getLightControlListByDistributionBoardGroup": [
+  "array     [len6]"
+ ],
+ "light/getLightControlList": [
+  "array     [len3]"
+ ],
+ "airConditioner/getData": [
+  "array  device   [get1,len6,forEach]"
+ ]
+}

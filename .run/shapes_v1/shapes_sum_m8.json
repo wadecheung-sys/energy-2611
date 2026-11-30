@@ -1,0 +1,284 @@
+{
+ "alerm/getData": [
+  "array  alermData   [get2,len25,keys1,indexOf,reduce]",
+  "array  total   [get1,len6]"
+ ],
+ "alerm/getCategoryAndRoom": [
+  "array  category   [get2,len2]",
+  "array  factory   [get5,len16,idx1]",
+  "array  businessNameList   [get2,len2]",
+  "object type   [get1,keys1]",
+  "array  factory[].id   [get1,len5]"
+ ],
+ "alConf/getAlermType": [
+  "array     [len14,idx1]",
+  "array  [].id   [get1,len5]"
+ ],
+ "alConf/query": [
+  "array  data   [get1,len25,keys1,indexOf,reduce]",
+  "array  total   [get1,len6]"
+ ],
+ "alerm/initData": [
+  "array  alermData   [get2,len25,keys1,indexOf,reduce]",
+  "array  total   [get1,len6]"
+ ],
+ "alerm/getPopupData": [
+  "array  data   [get4,len6]",
+  "string totalCount   [get2,str2]"
+ ],
+ "message_manage/getMessageCount": [
+  "leaf   data_list   [get2]",
+  "array  data_list.MessageCountData   [get1,len14,indexOf,reduce]",
+  "leaf   account_list   [get4]",
+  "array  account_list.amount   [get1,len3]",
+  "array  account_list.unit_price   [get1,len3]",
+  "array  account_list.send   [get1,len3]",
+  "array  account_list.account_balance   [get1,len3]",
+  "string data_list.total   [get1,str1]"
+ ],
+ "message_manage/getRoles": [
+  "array  data_list   [get2,len14]"
+ ],
+ "message_manage/query": [
+  "leaf   data_list   [get1]",
+  "string data_list.total   [get1,str1]",
+  "array  data_list.configData   [get1,len13,indexOf,reduce]"
+ ],
+ "message_manage/getMessageInfo": [
+  "leaf   data_list   [get1]",
+  "string data_list.total   [get1,str1]",
+  "array  data_list.MessageInfoData   [get1,len14,indexOf,reduce]"
+ ],
+ "common/get_user_role_name": [
+  "array     [len7]",
+  "array  role_name   [get6,len2]",
+  "leaf   id   [get6]"
+ ],
+ "Customer/get_customer_list": [
+  "array  data_list   [get2,len25,indexOf,reduce]",
+  "array  total   [get1,len6]"
+ ],
+ "User_log/get_admin_list": [
+  "leaf   data_list   [get2]",
+  "array  data_list.result_list   [get1,len25,indexOf,reduce]",
+  "array  data_list.total_rows   [get1,len6]"
+ ],
+ "Operation_logs/get_base_info": [],
+ "Operation_logs/get_list": [
+  "leaf   data_list   [get2]",
+  "array  data_list.list   [get1,len13,indexOf,reduce]",
+  "string cur_page   [get1,str1]",
+  "string per_page   [get1,str1]",
+  "string data_list.total_rows   [get1,str1]"
+ ],
+ "User_log/get_list": [
+  "leaf   data_list   [get2]",
+  "array  data_list.result_list   [get1,len25,indexOf,reduce]",
+  "array  data_list.total_rows   [get1,len6]"
+ ],
+ "equipment_type/get_list": [
+  "array  data_list   [get1,len13]"
+ ],
+ "equipment/get_list": [
+  "leaf   data_list   [get5]",
+  "array  data_list.list   [get1,len28,idx2,indexOf,reduce]",
+  "string cur_page   [get1,str1]",
+  "string per_page   [get1,str1]",
+  "string data_list.total_rows   [get1,str1]",
+  "array  data_list.info   [get3,len35]",
+  "array  data_list.info.url   [get4,len3,map]",
+  "leaf   data_list.info.status   [get1]",
+  "array  data_list.info.device_type_id   [get2,len1,str1]",
+  "string data_list.info.device_name   [get2,str1]",
+  "string data_list.info.brand   [get2,str1]",
+  "string data_list.info.device_sn   [get2,str1]",
+  "string data_list.info.manufacturer   [get2,str1]",
+  "string data_list.info.contact   [get2,str1]",
+  "string data_list.info.type   [get2,str1]",
+  "string data_list.info.standard   [get2,str1]",
+  "string data_list.info.price   [get2,str1]",
+  "string data_list.info.unit   [get2,str1]",
+  "leaf   data_list.info.install_time   [get2,every]",
+  "string data_list.info.install_addr   [get2,str1]",
+  "string data_list.info.rated_life   [get2,str1]",
+  "array  data_list.info.life_unit   [get2,len1,str1]",
+  "string data_list.info.rest_life   [get2,str1]",
+  "array  data_list.list[]   [len10]",
+  "array  data_list.list[].device_name   [get3,len3]",
+  "array  data_list.list[].device_sn   [get3,len3]",
+  "array  data_list.list[].install_addr   [get3,len3]"
+ ],
+ "qiniu/getUpToken": [],
+ "elcm/getDeviceTypeTree": [
+  "array     [len49,map5]"
+ ],
+ "elcm/getDeviceMaterial": [
+  "array     [len22]"
+ ],
+ "elcm/getDeviceStatus": [
+  "array     [len28]"
+ ],
+ "elcm/getDeviceList": [
+  "array  recordList   [get2,len56,idx2,forEach2,indexOf2,reduce2]",
+  "array  count   [get2,len10]",
+  "array  recordList[]   [len2]"
+ ],
+ "elcmDeviceScrap/getScrapStatus": [
+  "array     [len4]"
+ ],
+ "elcm/getDeviceTypes": [
+  "array     [len10]"
+ ],
+ "elcm/getDeviceListForSelect": [
+  "array     [len20]"
+ ],
+ "elcmDeviceScrap/getScrapList": [
+  "string total   [get1,str1]",
+  "array  scrapList   [get1,len14,indexOf,reduce]"
+ ],
+ "elcmTask/getTaskType": [
+  "array     [len23,idx1]",
+  "array  [].maintenance_type_id   [get1,len7,str1]"
+ ],
+ "elcmTask/getTaskStatus": [
+  "array     [len13,idx1]",
+  "array  [].status   [get1,len15,str2,keys1]"
+ ],
+ "elcmTask/getTaskList": [
+  "array  taskList   [get1,len25,forEach,indexOf2,reduce2]",
+  "array  total   [get1,len5]"
+ ],
+ "elcmTask/getRecordStatus": [
+  "array     [len11,idx2]",
+  "array  [].status   [get2,len15,str2,keys1]"
+ ],
+ "webCommon/getUserList": [
+  "array     [len31,idx2]",
+  "array  [].user_id   [get2,len8]"
+ ],
+ "elcmTask/getRecordList": [
+  "array  recordList   [get1,len16,indexOf,reduce]",
+  "array  total   [get1,len3]"
+ ],
+ "elcmTask/getMyRecordList": [
+  "array  recordList   [get3,len33,indexOf2,reduce2]",
+  "array  total   [get3,len7]"
+ ],
+ "elcmMalfunctionRepair/getMalfunctionList": [
+  "array  malfunctionList   [get1,len26,indexOf,reduce]",
+  "array  total   [get1,len5]"
+ ],
+ "elcmMalfunctionRepair/getMalfunctionStatus": [
+  "array     [len10]"
+ ],
+ "elcmMalfunctionRepair/getRepairStatus": [
+  "array     [len14,idx2]",
+  "array  [].status   [get2,len17,str2,keys1]"
+ ],
+ "elcmMalfunctionRepair/getRepairList": [
+  "array  repairList   [get2,len33,indexOf2,reduce2]",
+  "array  total   [get2,len6]"
+ ],
+ "elcmMalfunctionRepair/getMyRepairList": [
+  "array  repairList   [get3,len33,indexOf2,reduce2]",
+  "array  total   [get3,len7]"
+ ],
+ "elcmAnalysis/malAnalysisIndex": [
+  "array     [len13]",
+  "leaf   urgencyCount   [get1]",
+  "leaf   urgencyCount.innerRing   [get3]",
+  "array  urgencyCount.innerRing.high   [get1,len1]",
+  "array  urgencyCount.innerRing.middle   [get1,len1]",
+  "array  urgencyCount.innerRing.low   [get1,len1]",
+  "leaf   urgencyCount.outerRing   [get6]",
+  "array  urgencyCount.outerRing.high_repair   [get1,len1]",
+  "array  urgencyCount.outerRing.high_not_repair   [get1,len1]",
+  "array  urgencyCount.outerRing.middle_repair   [get1,len1]",
+  "array  urgencyCount.outerRing.middle_not_repair   [get1,len1]",
+  "array  urgencyCount.outerRing.low_repair   [get1,len1]",
+  "array  urgencyCount.outerRing.low_not_repair   [get1,len1]",
+  "leaf   malDeviceCount   [get1]",
+  "array  malDeviceCount.xAxis   [get1,len1]",
+  "array  malDeviceCount.series   [get1,len1]",
+  "leaf   malCount   [get12]",
+  "array  malCount.mal_count   [get1,len1]",
+  "array  malCount.repair_count   [get1,len1]",
+  "array  malCount.average_time   [get1,len1]",
+  "array  malCount.repairing_count   [get1,len1]",
+  "array  malCount.complete_count   [get1,len1]",
+  "array  malCount.cancel_count   [get1,len1]"
+ ],
+ "elcmAnalysis/malCountByCycle": [
+  "array     [len1]",
+  "array  legend   [get1,len1]",
+  "array  xAxis   [get1,len1]",
+  "array  series   [get4,idx4]",
+  "array  series[].name   [get2,len2]",
+  "array  series[].data   [get2,len2]"
+ ],
+ "elcmSepareparts/getSeparepartsList": [
+  "array  recordList   [get1,len29,indexOf,reduce]",
+  "array  count   [get1,len5]"
+ ],
+ "elcmSepareparts/getSeparepartsTypes": [
+  "array     [len27]"
+ ],
+ "elcmSepareparts/getSeparepartsListForSelect": [
+  "array     [len2]"
+ ],
+ "elcmSepareparts/getSeparepartsInRecord": [
+  "array  recordList   [get1,len29,indexOf,reduce]",
+  "array  count   [get1,len5]"
+ ],
+ "elcmSepareparts/getSeparepartsSources": [
+  "array     [len10]"
+ ],
+ "webCommon/getUserInfo": [
+  "leaf   user_info   [get1]",
+  "array  user_info.name   [get1,len7]"
+ ],
+ "elcmSepareparts/getSeparepartsApply": [
+  "array  recordList   [get2,len58,indexOf2,reduce2]",
+  "array  count   [get2,len10]"
+ ],
+ "elcmApproval/getPendingApprovalList": [
+  "array  approvalList   [get2,len56,indexOf2,reduce2]",
+  "array  total   [get2,len10]"
+ ],
+ "elcmApproval/getApprovalType": [
+  "array     [len30,forEach3]"
+ ],
+ "elcmApproval/getApprovedList": [
+  "array  approvalList   [get1,len28,indexOf,reduce]",
+  "array  total   [get1,len5]"
+ ],
+ "elcmSepareparts/getSeparepartsApplyList": [
+  "array     [len3]"
+ ],
+ "pay/get_business_user": [
+  "array  data_list   [get3,len12]",
+  "array  type_info   [get2,len8]"
+ ],
+ "pay/get_rates": [
+  "array  electric   [get1,len4,forEach]",
+  "array  water   [get1,len4,forEach]"
+ ],
+ "pay/get_balance_list": [
+  "leaf   data_list   [get1]",
+  "string data_list.cur_page   [get1,str1]",
+  "string data_list.per_page   [get1,str1]",
+  "string data_list.total_rows   [get1,str1]",
+  "array  data_list.balance_list   [get1,len13,indexOf,reduce]"
+ ],
+ "pay/get_pay_log_list": [
+  "leaf   data_list   [get1]",
+  "string data_list.cur_page   [get1,str1]",
+  "string data_list.per_page   [get1,str1]",
+  "string data_list.total_rows   [get1,str1]",
+  "array  data_list.pay_log_list   [get1,len13,indexOf,reduce]"
+ ],
+ "park_overview_3d/transformerroomData": [
+  "array  meterList   [get1,len7]",
+  "array  power   [get1,len5]"
+ ]
+}

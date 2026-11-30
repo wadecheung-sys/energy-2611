@@ -1,0 +1,128 @@
+{
+ "company_team/get_group_type": [
+  "array     [len15,idx3]",
+  "array  [].name   [get1,len5]",
+  "array  [].id   [get2,len16,str2,keys2]"
+ ],
+ "company_team/get_company_list": [
+  "array     [len29,idx3]",
+  "array  [].id   [get2,len10,str1,keys2]",
+  "array  [].name   [get1,len5]"
+ ],
+ "company_team/get_calendar": [
+  "array     [len13,indexOf,reduce]"
+ ],
+ "company_team/group_list": [
+  "array     [len4]"
+ ],
+ "company_team/get_check_data": [],
+ "efficiency_data/get_tab_title": [
+  "array  data_list   [get1,len16,idx1]",
+  "array  data_list[].id   [get1,len10,str1,keys1]"
+ ],
+ "Common/get_category_tree2": [
+  "array  data_list   [get2,len20,idx2]",
+  "array  data_list[].category_id   [get2,len19,str4,keys4]"
+ ],
+ "common/get_category_tree2": [
+  "array  data_list   [get2,len12]",
+  "array  data_list.check_list   [get1,len1]"
+ ],
+ "Efficiency_compare/index": [
+  "leaf   data_list   [get2]",
+  "array  data_list.table_title   [get1,len1]",
+  "array  data_list.table_content   [get1,len3]"
+ ],
+ "Quota_manage/index": [
+  "leaf   table   [get3]",
+  "array  table.data   [get1,len13,indexOf,reduce]",
+  "leaf   table.column   [get2,filter2]"
+ ],
+ "Common/get_factory_category_list": [
+  "array  data_list   [get1,len46,idx3]",
+  "array  data_list[].id   [get3,len21,str1,keys3]"
+ ],
+ "Quota_manage/get_category_list": [
+  "array     [len26,idx3]",
+  "array  [].id   [get3,len27,str3,keys5]"
+ ],
+ "efficiency_data/get_area_tree": [
+  "array  data_list   [get1,len5,idx1]",
+  "array  data_list[].nodes   [get1,idx1]",
+  "leaf   data_list[].nodes[].id   [get1]"
+ ],
+ "Quota_manage/set_index": [
+  "array  title   [get1,len1]",
+  "array  table_list   [get1,len3]",
+  "string page   [get1,str1]",
+  "string total_rows   [get1,str1]",
+  "leaf   date   [get1]",
+  "leaf   data_type   [get1]"
+ ],
+ "Tsg_elec_report_kb/index1": [
+  "array  table_title   [get1,len1]",
+  "array  table_content   [get1,len13,indexOf,reduce]"
+ ],
+ "Tsg_elec_report_kb/index": [
+  "array  table_title   [get1,len4]",
+  "array  table_content   [get1,len13,indexOf,reduce]"
+ ],
+ "Tsg_elec_report_kblj/index": [
+  "array  table_title   [get1,len1]",
+  "array  table_content   [get1,len13,indexOf,reduce]"
+ ],
+ "Tsg_elec_report_kbxq/index": [
+  "array  table_title   [get1,len1]",
+  "array  table_content   [get1,len13,indexOf,reduce]"
+ ],
+ "Tsg_report_js_ny/index": [
+  "leaf   month   [get1]",
+  "array  table_title   [get1,len1]",
+  "array  table_content   [get1,len16,indexOf,reduce3]"
+ ],
+ "Tsg_report_js_ny/gb": [
+  "leaf   month   [get1]",
+  "array  table_title   [get1,len1]",
+  "array  table_content   [get1,len1,forEach]"
+ ],
+ "Tsg_report_js_ny/jcgb": [
+  "array  table_title   [get1,len1]",
+  "array  table_content   [get1,len4]"
+ ],
+ "Tsg_report_js_gs/index": [
+  "array  elec   [get1,len3,idx2]",
+  "array  oil   [get1,len3,idx2]",
+  "array  water   [get1,len3,idx2]",
+  "array  zonghe   [get1,len3,idx2]",
+  "array  elec[]   [len11,indexOf,reduce]",
+  "array  oil[]   [len11,indexOf,reduce]",
+  "array  water[]   [len11,indexOf,reduce]",
+  "array  zonghe[]   [len11,indexOf,reduce]"
+ ],
+ "Tsg_report_js_gs/index1": [
+  "array     [len1]"
+ ],
+ "alerm/getPopupData": [
+  "array  data   [get2,len3]",
+  "string totalCount   [get1,str1]"
+ ],
+ "elec_report_buser/get_report_type": [
+  "array  elec_report_type   [get2,len13,idx1]",
+  "array  elec_report_type[].value   [get1,len10,str1,keys1]",
+  "array  electric   [get1,len14]",
+  "array  water_report_type   [get2,len13,idx1]",
+  "array  water_report_type[].value   [get1,len10,str1,keys1]",
+  "array  water   [get1,len14]"
+ ],
+ "elec_report_buser/index": [
+  "array  data_list   [get1,len25,indexOf,reduce]",
+  "object table_head   [get1,keys1]"
+ ],
+ "elec_report_buser/get_buser_list": [
+  "array  res   [get2,len8]"
+ ],
+ "water_report_buser/index": [
+  "array  data_list   [get1,len25,indexOf,reduce]",
+  "object table_head   [get1,keys1]"
+ ]
+}

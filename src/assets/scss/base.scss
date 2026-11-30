@@ -1,0 +1,861 @@
+@charset "utf-8";
+
+/*图标字体（已本地化：原 //at.alicdn.com/t/font_987716_hvw3h6uz1w5.*）*/
+@font-face {
+  font-family: 'iconfont';  /* project id 987716 */
+  src: url('~@/assets/font/iconfont/font_987716_hvw3h6uz1w5.eot');
+  src: url('~@/assets/font/iconfont/font_987716_hvw3h6uz1w5.eot?#iefix') format('embedded-opentype'),
+  url('~@/assets/font/iconfont/font_987716_hvw3h6uz1w5.woff2') format('woff2'),
+  url('~@/assets/font/iconfont/font_987716_hvw3h6uz1w5.woff') format('woff'),
+  url('~@/assets/font/iconfont/font_987716_hvw3h6uz1w5.ttf') format('truetype'),
+  url('~@/assets/font/iconfont/font_987716_hvw3h6uz1w5.svg#iconfont') format('svg');
+}
+
+.iconfont {
+  font-family: "iconfont" !important;
+  font-size: 16px;
+  font-style: normal;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-stroke-width: 0.2px;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  padding: 0 !important;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+#app {
+  height: 100%;
+  .el-main {
+    overflow: hidden;
+    padding: 6px 0;
+    // background: url(/static/bg.png) no-repeat;
+    // background: url(/static/6.png) no-repeat;
+    background-size: 100% 100%;
+  }
+}
+
+.content-warp {
+  width: 100%;
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+  margin-top: 10px;
+  padding-right: 10px;
+  overflow: hidden;
+  padding-bottom: 50px;
+}
+
+.left {
+  float: left;
+}
+
+.right {
+  float: right;
+}
+
+ul {
+  margin: 0;
+  li {
+    list-style: none;
+  }
+}
+
+//高亮背景
+.highlight {
+  -webkit-animation: plus 2s;
+  animation: plus 2s;
+  -webkit-animation-timing-function: ease-in-out;
+  animation-timing-function: ease-in-out
+}
+
+@-webkit-keyframes plus {
+  0% {
+    //color: rgb(255, 255, 0)
+  }
+
+  50% {
+    color: rgb(255, 255, 0);
+  }
+
+  100% {
+    color: $normal;
+  }
+}
+
+@keyframes plus {
+  0% {
+    //background: rgba(0,153,51,.1)
+  }
+
+  50% {
+    color: rgb(255, 255, 0);
+  }
+
+  100% {
+    color: $normal;
+  }
+}
+
+//滚动条
+/*定义滚动条宽高及背景，宽高分别对应横竖滚动条的尺寸*/
+
+::-webkit-scrollbar {
+  width: 6px; /*对垂直流动条有效*/
+  height: 6px; /*对水平流动条有效*/
+}
+
+/*定义滚动条的轨道颜色、内阴影及圆角*/
+::-webkit-scrollbar-track {
+  //-webkit-box-shadow: inset 0 0 6px rgba(0,0,0,.1);
+  background-color: $scroll-bar-bg;
+  border-radius: 3px;
+}
+
+/*定义滑块颜色、内阴影及圆角*/
+::-webkit-scrollbar-thumb {
+  border-radius: 7px;
+  //-webkit-box-shadow: inset 0 0 6px #bbb;
+  background-color: $scroll-bar;
+}
+
+/*element 重写样式*/
+
+//新增按钮[type='reverse']
+.el-button {
+  &.el-button--reverse {
+    background-color: $bg;
+    border: none;
+    color: $light;
+    &:hover {
+      background-color: $positive;
+    }
+    &:active {
+
+    }
+  }
+}
+
+.clear {
+  display: table;
+}
+
+.clear:after {
+  content: "";
+  display: inline-block;
+  clear: both;
+  height: 0;
+}
+
+//重置下拉框样式
+.el-input__inner {
+  background: none;
+  border-color: $border-color;
+  border-radius: 0;
+  color: $light;
+  box-shadow: inset 0 0 5px $border-color;
+}
+
+.el-select-dropdown__list {
+  padding: 0;
+}
+
+.el-popper[x-placement^="bottom"] {
+  margin-top: 0;
+}
+
+.el-popper[x-placement^="bottom"] .popper__arrow {
+  display: none;
+}
+
+//重置日期样式
+.el-range-editor {
+  border: none;
+}
+
+.el-date-editor .el-range-input {
+  background: none;
+  border: 1px solid $border-color;
+  border-radius: 0;
+  color: $light;
+  height: 30px;
+  line-height: 30px;
+}
+
+.el-date-editor .el-range-separator {
+  color: $light;
+  margin-right: 7px;
+}
+
+//重置页码样式
+.el-pagination {
+  padding: $box-inner-gap 0 $box-inner-gap;
+  text-align: right;
+}
+
+.el-pagination.is-background .btn-prev,
+.el-pagination.is-background .btn-next,
+.el-pagination.is-background .el-pager li {
+  background: $btn_default_bg;
+  color: $light;
+}
+
+.el-pagination span:not([class*=suffix]),
+.el-pagination button,
+.el-pagination__editor.el-input .el-input__inner {
+  color: $light;
+}
+
+//重置模态框样式
+.el-message-box {
+  background: #121E33;
+  color: $light;
+  border: none;
+}
+
+.el-message-box__title {
+  color: $light;
+}
+
+//重写element-table样式
+.el-table {
+  color: $light;
+  background-color: rgba(0, 0, 0, 0);
+  thead {
+    color: $light;
+    tr {
+      th {
+        background-color: #376cf2;
+        //background-color: $positive;
+      }
+
+    }
+  }
+  thead.is-group {
+    th {
+      background-color: #376cf2;
+    }
+  }
+  tr {
+    background-color: $table-bg;
+    th {
+      background-color: $stable;
+      border-top-color: 1px solid $balanced;
+      //border-bottom: 1px solid $balanced;
+    }
+    &.el-table__row:hover {
+      background-color: $bg;
+    }
+  }
+  td,
+  th.is-leaf {
+    border-bottom: 1px solid $balanced;
+  }
+  //有fixed的表格
+  .el-table__fixed {
+    &:before {
+      background-color: $stable;
+    }
+  }
+  .el-table__fixed-right {
+    &:before {
+      background-color: $stable;
+    }
+  }
+  &:before {
+    background-color: transparent;
+  }
+  //各种表格hover重写
+  tr:hover td {
+    background-color: $tableHover;
+  }
+  .el-table--enable-row-hover .el-table__body tr:hover > td,
+  .el-table--striped .el-table__body tr.el-table__row--striped:hover > td,
+  .el-table__body tr.el-table__row:hover > td,
+  .el-table__body tr.hover-row:hover > td {
+    background-color: $tableHover;
+  }
+  .el-table--striped .el-table__body tr.el-table__row--striped.current-row td {
+    background-color: $positive;
+  }
+  .el-table__body tr.hover-row > td,
+  .el-table__body tr.hover-row.current-row > td,
+  .el-table__body tr.hover-row.el-table__row--striped > td,
+  .el-table__body tr.hover-row.el-table__row--striped.current-row > td {
+    background-color: $positive;
+  }
+  .el-table__body tr.current-row > td {
+    background-color: $positive;
+  }
+  &.dialog_table {
+    background: none;
+    thead {
+      tr {
+        th {
+          background-color: transparent;
+          border-top: 1px solid $positive;
+          padding: 3px 0;
+          &.is-leaf {
+            border-right: 1px solid $positive;
+          }
+        }
+
+      }
+    }
+  }
+}
+
+//固定表头表格的border
+.el-table--border {
+  th,
+  td {
+    border-color: #174CB0;
+  }
+  table {
+    border-left: 1px solid $positive;
+    border-bottom: 1px solid $positive;
+    border-top: 1px solid $positive;
+  }
+  //没有表头的table
+  &.header_none_table {
+    border-top: 1px solid $positive;
+  }
+}
+
+.el-table--group, .el-table--border {
+  border: none;
+}
+
+//斑马线样式
+.el-table--striped .el-table__body tr.el-table__row--striped td, .el-table {
+  //background-color: $bg;
+}
+
+.el-table--group::after, .el-table--border::after {
+  background: $positive;
+}
+
+//默认table中文字居中
+.el-table th, .el-table td, .el-table th > .cell {
+  text-align: center;
+  padding: 4px 0;
+
+  //table中文字链接样式
+  .el-link {
+    margin: 0 5px;
+
+  }
+}
+
+//重写element-tree
+.el-tree {
+  background-color: rgba(0, 0, 0, 0);
+  min-width: 150px;
+  .el-tree-node__content {
+
+    color: $light;
+    &:hover {
+      background-color: $tableHover;
+    }
+  }
+  & .el-tree-node:focus > .el-tree-node__content {
+    background-color: $tableHover;
+  }
+  .el-tree-node:focus > .el-tree-node__content {
+    background-color: $tableHover;
+  }
+}
+
+//title
+.box-title {
+  text-align: left;
+  //border-left: 3px solid $positive-fa;
+  //text-indent: 10px;
+  //margin-left: 10px;
+  color: $light;
+  font-size: $font-size-small;
+}
+
+//模态框
+.el-message-box {
+  .el-message-box__input {
+    padding-top: 0;
+    .el-textarea__inner {
+      resize: none;
+      height: 150px;
+      background: #091425;
+      color: $light;
+      border: none;
+    }
+  }
+
+  //.el-message-box__btns {
+  //  .el-button {
+  //    background: none;
+  //    border: none;
+  //    color: #D5D6D8;
+  //  }
+  //  .el-button:hover {
+  //    color: $positive;
+  //  }
+  //}
+
+}
+
+//计数输入框
+.el-input-number__decrease, .el-input-number__increase {
+  border-radius: 0;
+  background: $positive;
+  border: $positive;
+  color: $light;
+}
+
+//下拉多选框
+.el-tag.el-tag--info {
+  color: $light;
+}
+
+//重置不可用输入框背景颜色
+.el-input.is-disabled .el-input__inner {
+  background-color: #e4e7ed;
+}
+
+.el-dialog {
+  width: 700px;
+  background: $light;
+  color: $textColor;
+  .el-dialog__header {
+    padding: 5px 20px;
+    border-bottom: 1px solid $grey;
+    text-align: left;
+    .el-dialog__title {
+      font-size: 16px;
+      letter-spacing: 2px;
+
+    }
+    .el-dialog__headerbtn {
+      top: 10px;
+    }
+  }
+  .el-dialog__body {
+    padding: 10px 20px;
+  }
+
+  //弹框表单
+  .el-form {
+    .el-form-item__label {
+      color: $textColor;
+    }
+  }
+}
+
+textarea {
+  resize: none;
+  height: 100px;
+  background: #091425;
+  color: $light;
+  border: 1px solid $border-color;
+  width: 83%;
+  margin-bottom: 15px;
+  padding: 5px 10px;
+}
+
+//重置单选按钮样式
+.el-radio__input is-checked {
+  .el-radio__inner {
+    background: $positive;
+
+  }
+}
+
+.el-radio__inner, .el-radio__input.is-checked .el-radio__inner {
+  background: #121E33;
+  border: 2px solid $positive;
+  width: 16px;
+  height: 16px;
+}
+
+.el-radio__inner::after {
+  width: 9px;
+  height: 9px;
+  background-color: $positive;
+}
+
+#bmap {
+  .anchorBL {
+    display: none
+  }
+}
+
+//重置switch开关样式
+.el-switch {
+  .el-switch__label {
+    position: absolute;
+    z-index: 999;
+    color: $light;
+    &.el-switch__label--right {
+      left: 2px;
+    }
+    &.el-switch__label--left {
+      left: 48px;
+    }
+  }
+
+}
+
+//重置单选按钮组
+.el-radio-button--small .el-radio-button__inner, .el-checkbox-button--small .el-checkbox-button__inner {
+  background: $btn_default_bg;
+  color: $light;
+  border: none;
+  margin-left: 10px;
+  border-radius: 2px;
+  box-shadow: none;
+  min-width: 50px;
+}
+
+.el-radio-button:first-child .el-radio-button__inner, .el-radio-button:last-child .el-radio-button__inner, .el-checkbox-button:first-child .el-checkbox-button__inner, .el-checkbox-button:last-child .el-checkbox-button__inner {
+  border-radius: 2px;
+  border: none;
+  box-shadow: none;
+}
+
+//下拉多选的背景
+.el-select .el-tag {
+  background: none;
+}
+
+.el-picker-panel {
+  position: absolute;
+  z-index: 999;
+}
+
+.el-picker-panel__body .el-input--small .el-input__inner {
+  color: #000;
+}
+
+#none_parent_tree > div > .el-tree-node__content > label {
+  display: none;
+}
+
+//电路图数据样式
+.route_data {
+  padding: 0;
+  li {
+    height: 44px;
+    line-height: 29px;
+    padding: 10px 0;
+    text-align: center;
+    color: $normal;
+  }
+  li:nth-of-type(even) {
+    background: #151e31;
+  }
+  li:nth-of-type(odd) {
+    background: #0a162e;
+  }
+}
+
+/*3D配电室轮播样式*/
+.collection-warp {
+  .el-carousel__indicators {
+    top: 63%;
+  }
+}
+
+//报警配置页面
+.addbox {
+  label {
+    width: 85px;
+    color: $light;
+  }
+}
+
+//仪表监测表格
+.con_wrap {
+  #table_con {
+    .el-table td, .el-table th.is-leaf {
+      min-height: 65px;
+    }
+  }
+}
+
+//日期选择小时选择器，只显示小时
+.el-time-spinner__wrapper {
+  width: 100%;
+}
+
+.el-form {
+  .el-form-item__label {
+    color: $light;
+    padding: 0;
+  }
+}
+
+.slider-warp {
+  padding-bottom: 100px;
+  .el-menu {
+    border-right: none;
+    .el-submenu {
+      .el-menu-item {
+        color: #999;
+        padding: 0 55px;
+        text-align: left;
+      }
+    }
+    .el-submenu__title {
+      color: #fff;
+      text-align: left;
+      padding: 0 35px !important;
+      width: 200px;
+      .el-submenu__icon-arrow {
+        color: $positive-fa;
+      }
+    }
+  }
+
+  .el-menu--collapse {
+    width: 0;
+    .el-submenu__title {
+      padding: 0 !important;
+      width: 0;
+    }
+  }
+}
+
+.print_con_wrap {
+  .el-table--border th.gutter:last-of-type {
+    display: block !important;
+  }
+}
+
+.alerm_color {
+  color: $alerm;
+}
+
+.normal_color {
+  color: $normal;
+}
+
+.warn_color {
+  color: #FF9C00;
+}
+
+//图例
+.alerm_bg {
+  background: $alerm; //报警
+}
+
+.warn_bg {
+  background: $warn; //警告
+}
+
+.normal_bg {
+  background: $normal; //正常
+}
+
+.alerm_color {
+  color: $alerm;
+}
+
+/*3D配电室轮播样式*/
+.alerm_wrap, .swiper_wrap {
+  .el-carousel {
+    z-index: 50000;
+  }
+  .el-carousel__indicators {
+    width: 100%;
+    left: 0;
+    transform: translateX(0);
+  }
+  .el-carousel__indicator {
+    padding: 2px 2px;
+    .el-carousel__button {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: none;
+    }
+  }
+}
+
+//ats页面
+.status_wrap {
+  .el-switch {
+    .el-switch__core {
+      height: 35px;
+      border-radius: 30px;
+      &:after {
+        width: 31px;
+        height: 31px;
+      }
+    }
+    .el-switch__label {
+      * {
+        font-size: 18px;
+      }
+    }
+    &.is-checked {
+      .el-switch__core {
+        &:after {
+          margin-left: -30px;
+        }
+      }
+    }
+  }
+}
+
+//标签页
+.right_wrap {
+  .el-tabs__nav-wrap {
+    .el-tabs__item {
+      color: #999;
+      &.is-active {
+        color: $light;
+      }
+    }
+    &:after {
+      display: none;
+    }
+  }
+}
+
+//能耗数据页table
+.park-colligation-wrap {
+  #rank-table {
+    tr th, tr td {
+      border: 1px solid $vice-position-E5;
+      padding: 6px 0;
+    }
+    thead {
+      td {
+        background-color: $vice-position;
+        padding: 8px 5px;
+      }
+    }
+
+  }
+}
+
+//3D页tab
+.three_tab {
+  .el-tabs__header {
+    border: none;
+    .el-tabs__nav {
+      border: none;
+
+    }
+    .el-tabs__item {
+      border: none;
+      color: $light;
+      height: 30px;
+      line-height: 30px;
+      padding: 0 5px;
+      margin-right: 10px;
+
+      text-align: center;
+      &.is-active {
+        background: url("../images/three/tab_bg.png") no-repeat;
+        -webkit-background-size: 100% 100%;
+        background-size: 100% 100%;
+      }
+      &:nth-child(2), &:last-child {
+        padding: 0;
+      }
+    }
+  }
+}
+
+.single-status-title {
+  display: inline-block;
+}
+
+.single-status-data {
+  display: inline-block;
+}
+
+.device_menage_wrap {
+  .el-form-item__content:first-child {
+    margin-left: 2px !important;
+  }
+}
+
+//空数据样式
+.empty-warp {
+  padding-top: 10%;
+  padding-bottom: 20px;
+  text-align: center;
+  .empty-img {
+    width: 130px;
+    height: 130px;
+  }
+  .empty-text {
+    display: block;
+  }
+}
+
+//能耗数据
+.table_wrap {
+  overflow: auto;
+  #table_con {
+    border: 1px solid #174CB0;
+    width: 100%;
+    td {
+      text-align: center;
+      border-right: 1px solid #174CB0;
+      border-bottom: 1px solid #174CB0;
+      height: 40px;
+      color: $light;
+    }
+    .list_title {
+      td {
+        background: #376CF2;
+      }
+    }
+  }
+}
+
+//能耗考核
+.energy-evaluation-wrap {
+  .el-progress__text {
+    color: $light;
+    font-size: $font-size-large !important;
+  }
+}
+
+//定额管理
+.quota-config-wrap {
+  .el-table__header .el-table-column--selection .cell .el-checkbox:after {
+    color: #fff;
+    content: "全选";
+    margin-left: 3px;
+    font-weight: bold;
+  }
+}
+//重写级联选择器
+.el-popper {
+  .el-cascader-panel {
+    .el-scrollbar {
+      overflow:hidden;
+      .el-cascader-menu__wrap {
+        width: 100%;
+        overflow:scroll
+      }
+      .el-cascader-menu__wrap::-webkit-scrollbar{
+        display: none;
+      }
+    }
+  }
+}

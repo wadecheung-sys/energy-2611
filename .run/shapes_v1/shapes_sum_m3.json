@@ -1,0 +1,128 @@
+{
+ "power/getSelectsData": [
+  "array  factorys   [get6,len8,idx4]",
+  "array  factorys[].factory_id   [get2,len2,keys1]",
+  "array  factorys[].factory_name   [get2,len8,str1]",
+  "array  transformerrooms   [get2,len2,forEach2]",
+  "array  devices   [get2,len2,forEach2,filter]"
+ ],
+ "common/get_factory_by_project": [
+  "array  data_list   [get7,len23,idx5]",
+  "array  data_list[].id   [get4,len9,str1,keys4]",
+  "array  data_list[].name   [get1,len10,str1]"
+ ],
+ "common/get_room_by_factory": [
+  "array  data_list   [get2,len17,idx2]",
+  "array  data_list[].id   [get2,len9,str1,keys2]"
+ ],
+ "elec_analysis/index": [
+  "leaf   pie   [get4]",
+  "array  pie.category_id   [get1,len1]",
+  "array  pie.parent_category_id   [get1,len1]",
+  "leaf   table   [get2]",
+  "array  table.content   [get1,len13,indexOf,reduce]",
+  "array  table.title   [get1,len4]",
+  "array  pie.data   [get2,forEach]",
+  "leaf   compare   [get12]",
+  "leaf   compare.now   [get8]",
+  "array  compare.now.data   [get4,len5]",
+  "array  compare.now.xAxis   [get2,len2]",
+  "array  compare.now.name   [get2,len2]",
+  "leaf   compare.last   [get4]",
+  "array  compare.last.name   [get2,len2]",
+  "array  compare.last.data   [get2,len2]"
+ ],
+ "power/getDeviceMonitor": [
+  "array     [len4]",
+  "array  device   [get1,len4]"
+ ],
+ "Common/get_category_tree": [
+  "array  data_list   [get4,len11,idx2,keys1]",
+  "array  factory_id   [get1,len1,keys1]",
+  "array  data_list[].nodes   [get2,idx2]",
+  "array  data_list[].nodes[].category_id   [get1,len6,str2,keys1]",
+  "array  data_list[].nodes[].nodes   [get1,idx1]",
+  "array  data_list[].nodes[].nodes[]   [len1]"
+ ],
+ "elec_report/index": [
+  "array  project_time   [get1,len1,str1,split]"
+ ],
+ "curve_analysis/get_room_device": [
+  "array  data_list   [get1,len8]",
+  "array  project_id   [get1,len1]"
+ ],
+ "curve_analysis/index": [
+  "leaf   chart_list   [get3]",
+  "leaf   chart_list.res1   [get1]",
+  "array  chart_list.res1.xAxis   [get1,len2]",
+  "array  chart_list.res1.legend   [get1,len2]",
+  "leaf   chart_list.res2   [get1]",
+  "array  chart_list.res2.xAxis   [get1,len1]",
+  "array  chart_list.res2.legend   [get1,len1]",
+  "object chart_list.res2.data   [get1,keys1]",
+  "object chart_list.mark_line   [get1,keys1]",
+  "array  chart_list.res1.data   [get1,len1]"
+ ],
+ "elecmeter_monitor/get_base_info": [
+  "object date_interval   [get2,keys2]",
+  "array  project_tag   [get2,len16,forEach]"
+ ],
+ "elecmeter_monitor/get_list": [
+  "leaf   data_list   [get3]",
+  "object data_list.title   [get2,keys2]",
+  "array  data_list.content   [get1,len25,indexOf,reduce]",
+  "array  total_rows   [get1,len6]",
+  "string date_from   [get2,str2,split2]"
+ ],
+ "common/get_category_tree": [
+  "array  data_list   [get2,len4,forEach]"
+ ],
+ "ep_report/get_list": [
+  "string table_content   [get1,str1]"
+ ],
+ "photovoltaic_manage/getRealtimeData": [
+  "array  TG233:b5_b1-ac   [get2,len2]",
+  "array  TG233:b5_b1-pcs   [get2,len2]",
+  "array  TG233:b6_b1   [get2,len2]",
+  "array  TG233:b5_b1-am   [get2,len2]"
+ ],
+ "photovoltaic_manage/getPvCurveTag": [
+  "array     [len5]"
+ ],
+ "photovoltaic_manage/monitoringOfPhotovoltaicEnergyStorage": [
+  "array  realtime_data   [get1,len1]",
+  "array  history_data   [get1,len1]",
+  "array  history_data_since_eleven   [get1,len1]",
+  "leaf   history_curve_data   [get1]",
+  "leaf   history_curve_data.TG233:b5_b1-pcs:p   [get2]",
+  "array  history_curve_data.TG233:b5_b1-pcs:p.xAxis   [get1,len2]",
+  "array  history_curve_data.TG233:b5_b1-pcs:p.data   [get1,len2]",
+  "leaf   history_curve_data.TG233:b5_b1-bms:soc   [get2]",
+  "array  history_curve_data.TG233:b5_b1-bms:soc.xAxis   [get1,len2]",
+  "array  history_curve_data.TG233:b5_b1-bms:soc.data   [get1,len2]"
+ ],
+ "park_overview_3d/index": [
+  "array  factory_id   [get1,len1]",
+  "object category_tree   [get1,keys1]",
+  "leaf   operation_data   [get1]",
+  "object energy_grade   [get1,keys1]",
+  "object alarm_list   [get1,keys1]"
+ ],
+ "alerm/getPopupData": [
+  "array  data   [get2,len3]",
+  "string totalCount   [get1,str1]"
+ ],
+ "synthesize_energy_3d/factory_3d_index": [
+  "array  project_safe_run_day   [get1,len3]",
+  "array  all_type_energy_sum   [get1,len1]",
+  "leaf   elec_chart   [get4]",
+  "array  elec_chart.title   [get1,forEach]",
+  "array  elec_chart.last_year_value   [get1,len2]",
+  "array  elec_chart.current_year_value   [get1,len2]",
+  "array  elec_chart.base_year_rate   [get1,len2]",
+  "leaf   water_chart   [get3]",
+  "array  water_chart.last_year_value   [get1,len2]",
+  "array  water_chart.current_year_value   [get1,len2]",
+  "array  water_chart.base_year_rate   [get1,len2]"
+ ]
+}

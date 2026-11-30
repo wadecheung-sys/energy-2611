@@ -1,0 +1,46 @@
+{
+ "WaterMonitor/get_jzx_data": [
+  "array  data_list   [get1,len4]"
+ ],
+ "common/get_factory_by_project": [
+  "array  data_list   [get3,len3,idx3]",
+  "array  data_list[].id   [get3,len3,keys3]"
+ ],
+ "common/get_room_by_factory": [
+  "array  data_list   [get1,len7,idx1]",
+  "array  data_list[].id   [get1,len1]"
+ ],
+ "elec_analysis/index": [
+  "leaf   pie   [get4]",
+  "array  pie.category_id   [get1,len1]",
+  "array  pie.parent_category_id   [get1,len1]",
+  "leaf   table   [get2]",
+  "array  table.content   [get1,len13,indexOf,reduce]",
+  "array  table.title   [get1,len4]",
+  "array  pie.data   [get2,forEach]",
+  "leaf   compare   [get12]",
+  "leaf   compare.now   [get8]",
+  "array  compare.now.data   [get4,len5]",
+  "array  compare.now.xAxis   [get2,len2]",
+  "array  compare.now.name   [get2,len2]",
+  "leaf   compare.last   [get4]",
+  "array  compare.last.name   [get2,len2]",
+  "array  compare.last.data   [get2,len2]"
+ ],
+ "Common/get_category_tree": [
+  "array  data_list   [get1,len5]"
+ ],
+ "elec_report/index": [
+  "array  project_time   [get1,len1,str1,split]"
+ ],
+ "cooling_system/getWaterTankData": [
+  "leaf   device   [get4]",
+  "object device.soft_water_tank   [get2,keys2]",
+  "leaf   real_data   [get2]",
+  "object device.soft_water_pump   [get2,keys2]",
+  "leaf   real_data.TG277:a1_b1:rhsf1   [get2]",
+  "leaf   real_data.TG277:a1_b1:rhss1   [get2]",
+  "leaf   real_data.TG277:a1_b1:rhsf2   [get2]",
+  "leaf   real_data.TG277:a1_b1:rhss2   [get2]"
+ ]
+}

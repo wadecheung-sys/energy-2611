@@ -1,0 +1,58 @@
+{
+ "company_team/get_company_list": [
+  "array     [len93,idx7,forEach2]",
+  "array  [].id   [get7,len54,str8,keys5]"
+ ],
+ "Data_entry/index_oil": [
+  "array     [len13,forEach,indexOf,reduce]"
+ ],
+ "alerm/getPopupData": [
+  "array  data   [get2,len3]",
+  "string totalCount   [get1,str1]"
+ ],
+ "Data_entry/index_gas": [
+  "array     [len13,forEach,indexOf,reduce]"
+ ],
+ "Data_entry/get_elec_meters": [
+  "array     [len7]"
+ ],
+ "Data_entry/index_elec": [
+  "array     [len13,forEach,indexOf,reduce]"
+ ],
+ "Data_entry/get_water_meters": [
+  "array     [len7]"
+ ],
+ "Data_entry/index_water": [
+  "array     [len13,forEach,indexOf,reduce]"
+ ],
+ "Data_entry/index_xieli": [
+  "array     [len13,indexOf,reduce]"
+ ],
+ "Data_entry/index_wuren": [
+  "array     [len13,indexOf,reduce]"
+ ],
+ "Data_entry/index_jiayouji": [
+  "array     [len13,indexOf,reduce]"
+ ],
+ "efficiency_data/get_tab_title": [
+  "array  data_list   [get1,len1]"
+ ],
+ "Data_entry/index_handling_capacity": [
+  "array     [len26,forEach2,indexOf2,reduce2]"
+ ],
+ "Data_entry/index_budget": [
+  "array     [len39,indexOf3,reduce3]"
+ ],
+ "Data_entry/index_coefficient": [
+  "array     [len13,forEach,indexOf,reduce]"
+ ],
+ "company_team/get_group_type": [
+  "array     [len7]"
+ ],
+ "company_team/group_list": [
+  "array     [len13,indexOf,reduce]"
+ ],
+ "Library/get_list": [
+  "array  list   [get1,len4]"
+ ]
+}
