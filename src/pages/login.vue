@@ -44,13 +44,11 @@
   import loginBg from "@/assets/images/bg1.jpg";
   import logo from "@/assets/images/logo1.png";
   import { setSession } from '@/utils/tools'
-  import sidentify from '@/components/sidentify'
   import axios from 'axios'
   export default {
     name: 'login',
     components: {
-      shootingStar,
-      sidentify
+      shootingStar
     },
     // //规则验证
     // verifycode:[
@@ -64,7 +62,8 @@
         username: "",
         identifyImgSrc:'',
         psw: "",
-        imgUrl:'',
+        // 本地背景随首屏立即显示，接口返回有效配置后再替换
+        imgUrl: loginBg,
         loginForm: {
           verifycode: ''
         },
@@ -176,7 +175,6 @@
             this.randomNum(0, this.identifyCodes.length)
           ];
         }
-        console.log("this.identifyCode:", this.identifyCode);
       },
       //验证码----end
     }
@@ -199,7 +197,8 @@
   .login-warp {
     background-repeat: no-repeat;
     background-position: center;
-    background-size: 100% 100%;
+    background-size: cover;
+    background-color: #06162c;
     position: absolute;
     width: 100%;
     height: 100%;

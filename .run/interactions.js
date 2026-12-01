@@ -1,0 +1,129 @@
+// 关键交互回归：周期组件、持久化操作与排班校验。
+const { spawn } = require('child_process')
+const http = require('http')
+const fs = require('fs')
+const os = require('os')
+const path = require('path')
+const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+const BASE = process.env.SA_BASE || 'http://localhost:8089/'
+const port = 9700 + Math.floor(Math.random() * 200)
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sa_interactions_'))
+const get = (u) => new Promise((r, j) => { const q = http.request(u, { method: 'PUT' }, (s) => { let b = ''; s.on('data', (d) => { b += d }); s.on('end', () => r(b)) }); q.on('error', j); q.end() })
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+async function main () {
+  const chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage', '--no-first-run', '--user-data-dir=' + tmp, '--window-size=1600,900', '--remote-debugging-port=' + port, '--host-resolver-rules=MAP *.baidu.com 127.0.0.1:9, MAP ove-idrip.com 127.0.0.1:9, MAP testtsg.ove-idrip.com 127.0.0.1:9, MAP 172.16.175.101 127.0.0.1:9', 'about:blank'], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, detached: true })
+  setTimeout(() => { try { chrome.kill() } catch (e) {} process.exit(2) }, 300000).unref()
+  let target = null
+  for (let i = 0; i < 40 && !target; i++) { await sleep(250); try { target = JSON.parse(await get('http://127.0.0.1:' + port + '/json/new?about:blank')) } catch (e) {} }
+  const ws = new WebSocket(target.webSocketDebuggerUrl)
+  await new Promise((r, j) => { ws.onopen = r; ws.onerror = j })
+  let id = 0; const pending = new Map(); const errors = []; const netFail = []
+  ws.onmessage = (m) => {
+    const d = JSON.parse(m.data)
+    if (d.id && pending.has(d.id)) { pending.get(d.id)(d); pending.delete(d.id); return }
+    const p = d.params || {}
+    if (d.method === 'Runtime.exceptionThrown') errors.push(((p.exceptionDetails.exception || {}).description || p.exceptionDetails.text || '').slice(0, 500))
+    if (d.method === 'Runtime.consoleAPICalled' && p.type === 'error') errors.push('CONSOLE: ' + p.args.map((a) => a.value || a.description || '').join(' ').slice(0, 500))
+    if (d.method === 'Network.loadingFailed' && !p.canceled && !/baidu|ERR_BLOCKED_BY_CLIENT/.test(p.errorText)) netFail.push(p.errorText + ' ' + p.type)
+  }
+  const send = (method, params = {}) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })) })
+  const ev = async (expression, timeout = 15000) => {
+    const res = await Promise.race([send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }), sleep(timeout).then(() => 'TIMEOUT')])
+    if (res === 'TIMEOUT') throw new Error('页面执行超时')
+    if (res.result.exceptionDetails) throw new Error(((res.result.exceptionDetails.exception || {}).description || res.result.exceptionDetails.text || '页面执行失败'))
+    return res.result.result.value
+  }
+  const vmExpr = 'var app=document.querySelector("#app").__vue__;var route=app.$route;var vm=route.matched[route.matched.length-1].instances.default;'
+  let passed = 0; let failed = 0
+  const check = (name, ok, detail) => { if (ok) { passed++; console.log('PASS', name, detail === undefined ? '' : JSON.stringify(detail)) } else { failed++; console.log('FAIL', name, JSON.stringify(detail)) } }
+  const go = async (route) => { await ev(`(function(){var app=document.querySelector('#app').__vue__;app.$router.push('${route}').catch(function(){});return 1})()`); await sleep(1400) }
+  const read = (body) => ev(`(function(){${vmExpr}${body}})()`)
+
+  await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable')
+  await send('Page.navigate', { url: BASE + '#/login' }); await sleep(4500)
+  const bg = await ev(`(function(){var e=document.querySelector('.login-warp');var s=e&&getComputedStyle(e);return s?{size:s.backgroundSize,image:s.backgroundImage.slice(0,100)}:null})()`)
+  check('登录背景即时加载与 cover', bg && bg.size === 'cover' && /bg1|data:image|jpg/.test(bg.image), bg)
+  await ev(`(function(){var vm=document.querySelector('.login-warp').__vue__;vm.username='admin';vm.psw='123456';vm.yzm=window.__localApi.captcha();vm.submit();return 1})()`); await sleep(4000)
+  check('管理员登录', await ev('location.hash') === '#/summarySituation')
+  await send('Page.navigate', { url: BASE + '#/summarySituation' }); await sleep(4500)
+  for (let mod = 1; mod <= 11; mod++) { await ev(`(function(){var e=document.querySelectorAll('.slider-warp .menu-item')[${mod}];if(e)e.click();return 1})()`); await sleep(900) }
+
+  const periods = [
+    ['/energyAssess', 'upgrade/energy_assess', 'query'], ['/energyAnalysisPro', 'upgrade/energy_analysis', 'query'],
+    ['/energyRank', 'upgrade/rank', 'self'], ['/unitReport', 'upgrade/unit_report', 'query'],
+    ['/companyReport', 'upgrade/company_report', 'self'], ['/deviceReport', 'upgrade/device_report', 'self'],
+    ['/lossReport', 'upgrade/loss_report', 'self'], ['/carbonAccount', 'upgrade/carbon_summary', 'query'],
+    ['/carbonDecompose', 'upgrade/carbon_decompose', 'query'], ['/greenReport', 'upgrade/green_report', 'self']
+  ]
+  for (const [route, api, holder] of periods) {
+    await go(route); errors.length = 0
+    const before = await read(`return JSON.stringify(vm.d||vm.raw||vm.rows||[])`)
+    await ev(`(function(){delete window.__localApi.calls['${api}'];var e=document.querySelector('.frame-box .up-period .el-radio-button input');if(e)e.click();return 1})()`); await sleep(650)
+    const result = await read(`var p=${holder === 'query' ? 'vm.query.ptype' : 'vm.ptype'};var c=window.__localApi.calls['${api}'];return {ptype:p,call:c&&c.params,after:JSON.stringify(vm.d||vm.raw||vm.rows||[])}`)
+    check('周期切换 ' + route, result && result.ptype === 'day' && result.call && result.call.ptype === 'day' && result.after !== before && errors.length === 0, { ptype: result && result.ptype, call: result && result.call, errors: errors.slice(0, 2) })
+  }
+
+  await go('/energyAssess')
+  await read(`vm.query.type='water';vm.load();return 1`); await sleep(450)
+  const assessType = await read(`return {type:vm.d.type,unit:vm.unit,target:vm.s.target,call:window.__localApi.calls['upgrade/energy_assess'].params}`)
+  check('水目标参与用能考核', assessType.type === 'water' && assessType.unit === 't' && assessType.target > 0, assessType)
+
+  await go('/savingReport'); errors.length = 0
+  await ev(`(function(){var e=document.querySelectorAll('.frame-box .el-radio-button input')[1];if(e)e.click();return 1})()`); await sleep(600)
+  const saving = await read(`return {cycle:vm.cycle,labels:vm.months,values:vm.trend.cur,text:vm.saving.text}`)
+  check('节能报告季度趋势', saving.cycle === 'quarter' && saving.labels.length === 3 && saving.values.length === 3 && errors.length === 0, saving)
+
+  await go('/energyWarnings'); errors.length = 0
+  const warningResult = await read(`var w=vm.d.list.filter(function(x){return x.status!=='正常'})[0];vm.ack(w);return w.id`); await sleep(500)
+  const warningAck = await read(`var w=vm.d.list.filter(function(x){return x.id==='${warningResult}'})[0];return {ack:w.ackTime,stored:localStorage.getItem('tsg_energy_warning_acks')}`)
+  check('预警确认保存', warningAck.ack && warningAck.stored && warningAck.stored.indexOf(warningResult) > -1, warningAck)
+  await read(`var w=vm.d.list[0];vm.cfg={level:w.level,name:w.name,limit:w.value*0.5};vm.saveCfg();return 1`); await sleep(500)
+  const warningCfg = await read(`return {status:vm.d.list[0].status,stored:localStorage.getItem('tsg_energy_warning_limits')}`)
+  check('预警阈值重算保存', warningCfg.status === '超限' && !!warningCfg.stored, warningCfg)
+
+  await go('/carbonFactors'); errors.length = 0
+  await read(`vm.openEdit(vm.list[0]);vm.form.factor=0.61;vm.save();return 1`); await sleep(500)
+  const factor = await read(`vm.openHistory(vm.list[0]);return {factor:vm.list[0].factor,history:vm.history.length,stored:localStorage.getItem('tsg_energy_carbon_factors')}`)
+  check('碳因子与历史保存', factor.factor === 0.61 && factor.history === 1 && !!factor.stored, factor)
+
+  await go('/meterMaintain'); errors.length = 0
+  const orderBefore = await read('return vm.summary.month')
+  await read(`vm.form={meter:vm.meterOptions[0],alarm:'通讯中断',owner:'王磊',remark:'现场检查'};vm.submit();return 1`); await sleep(500)
+  const orderAdded = await read('return {month:vm.summary.month,status:vm.d.list[0].status}')
+  await read('vm.advance(vm.d.list[0]);return 1'); await sleep(400)
+  await read('vm.advance(vm.d.list[0]);return 1'); await sleep(400)
+  const orderDone = await read(`return {status:vm.d.list[0].status,fix:vm.d.list[0].fixTime,stored:localStorage.getItem('tsg_energy_meter_workorders')}`)
+  check('维护工单新增与全流程', orderAdded.month === orderBefore + 1 && orderAdded.status === '待处理' && orderDone.status === '已完成' && !!orderDone.fix && !!orderDone.stored, { added: orderAdded, done: orderDone })
+
+  await go('/pushLogs')
+  const logBefore = await read('return vm.s.today')
+  await read('vm.manual();return 1'); await sleep(450)
+  const logAfter = await read(`return {today:vm.s.today,success:vm.s.success,stored:localStorage.getItem('tsg_energy_push_manual_logs')}`)
+  check('手动推送更新汇总并保存', logAfter.today === logBefore + 1 && !!logAfter.stored, logAfter)
+
+  await go('/dataEntry')
+  await read(`vm.rows[0].foreign=Number(vm.rows[0].foreign)+123;vm.save();return 1`); await sleep(450)
+  const entryStored = await ev(`localStorage.getItem('tsg_energy_handling')`)
+  check('吞吐量录入保存', !!entryStored && entryStored.indexOf('2026-11') > -1)
+
+  await go('/permission')
+  const org = await read('return vm.org&&vm.org.name')
+  await read(`vm.addRole();vm.dlg.form.name='浏览器核查角色';vm.dlg.form.menuList=['首页'];vm.save();return 1`); await sleep(450)
+  const roleStored = await ev(`localStorage.getItem('tsg_energy_permission_roles')`)
+  await read('vm.load();return 1'); await sleep(450)
+  const roleLoaded = await read(`return vm.roles.some(function(r){return r.name==='浏览器核查角色'})`)
+  check('权限默认机构与配置持久化', org === '唐山港集团股份有限公司' && !!roleStored && roleLoaded, { org, roleLoaded })
+
+  await go('/teamSchedule')
+  const conflict = await read(`var c=vm.cols[0];vm.form={date:c.date,key:'day',letter:c.night};vm.saveEdit(c.night);return {msg:document.querySelector('.el-message')&&document.querySelector('.el-message').innerText}`); await sleep(250)
+  const conflictMsg = await ev(`(function(){var list=document.querySelectorAll('.el-message');var e=list[list.length-1];return e?e.innerText:''})()`)
+  check('排班连续值班拦截', /不可/.test(conflictMsg), conflictMsg)
+
+  check('交互过程无脚本异常', errors.length === 0, errors.slice(0, 4))
+  check('交互过程无网络失败', netFail.length === 0, netFail.slice(0, 4))
+  console.log(`\n交互回归：${passed} 通过，${failed} 失败`)
+  ws.close(); try { chrome.kill() } catch (e) {}
+  setTimeout(() => process.exit(failed ? 1 : 0), 300)
+}
+main().catch((e) => { console.error('FAILED', e); process.exit(1) })

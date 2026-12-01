@@ -20,7 +20,7 @@
       <up-kpi label="监测对象" :value="s.total || 0" unit="项" tone="blue"></up-kpi>
       <up-kpi label="超限报警" :value="s.over || 0" unit="项" tone="red" size="30px"></up-kpi>
       <up-kpi label="接近预警" :value="s.near || 0" unit="项" tone="orange"></up-kpi>
-      <up-kpi label="正常" :value="s.normal || 0" unit="项" tone="green"></up-kpi>
+      <up-kpi label="正常" :value="s.normal || 0" unit="项" :sub="(s.acked || 0) + ' 项报警已确认'" tone="green"></up-kpi>
     </div>
 
     <div class="up-row stretch">
@@ -49,15 +49,21 @@
         <el-table-column prop="ratio" label="当前 / 预警" width="110"></el-table-column>
         <el-table-column label="状态" width="100"><template slot-scope="s"><up-tag :text="s.row.status"></up-tag></template></el-table-column>
         <el-table-column prop="time" label="报警时间" width="150"><template slot-scope="s">{{ s.row.time || '—' }}</template></el-table-column>
-        <el-table-column label="操作" width="120"><template slot-scope="s"><el-button type="text" size="small" @click="ack(s.row)" v-if="s.row.status !== '正常'">确认</el-button></template></el-table-column>
+        <el-table-column label="操作" width="120">
+          <template slot-scope="s">
+            <el-button type="text" size="small" @click="ack(s.row)" v-if="s.row.status !== '正常' && !s.row.ackTime">确认</el-button>
+            <span v-else-if="s.row.ackTime" :title="s.row.ackBy + ' · ' + s.row.ackTime" style="color:#8fa9c7">已确认</span>
+            <span v-else>—</span>
+          </template>
+        </el-table-column>
       </el-table>
     </up-panel>
 
     <el-dialog title="预警值配置" :visible.sync="configDialog" width="560px" custom-class="up-dialog">
       <el-form :inline="true" :model="cfg" label-width="70px">
-        <el-form-item label="层级"><el-select v-model="cfg.level" style="width:150px"><el-option v-for="l in levels" :key="l" :label="l" :value="l"></el-option></el-select></el-form-item>
-        <el-form-item label="对象"><el-input v-model="cfg.name" style="width:180px"></el-input></el-form-item>
-        <el-form-item label="预警值"><el-input-number v-model="cfg.limit" :controls="false" style="width:160px"></el-input-number> kWh</el-form-item>
+        <el-form-item label="层级"><el-select v-model="cfg.level" style="width:150px" @change="cfg.name=''"><el-option v-for="l in levels" :key="l" :label="l" :value="l"></el-option></el-select></el-form-item>
+        <el-form-item label="对象"><el-select v-model="cfg.name" filterable style="width:180px"><el-option v-for="w in configObjects" :key="w.id" :label="w.name" :value="w.name"></el-option></el-select></el-form-item>
+        <el-form-item label="预警值"><el-input-number v-model="cfg.limit" :min="1" :controls="false" style="width:160px"></el-input-number> kWh</el-form-item>
       </el-form>
       <div class="up-desc">预警值按日用电量设定；超过 100% 触发「超限」报警，90%–100% 触发「接近预警」提示。</div>
       <div slot="footer"><el-button size="small" @click="configDialog=false">取消</el-button><el-button size="small" type="primary" @click="saveCfg">保存</el-button></div>
@@ -74,6 +80,7 @@ export default {
   computed: {
     s () { return this.d.summary || {} },
     levels () { return ['分公司', '泊位', '部门', '班组', '设备'] },
+    configObjects () { return (this.d.list || []).filter((w) => w.level === this.cfg.level) },
     rows () {
       let l = this.d.list || []
       if (this.status) l = l.filter((w) => w.status === this.status)
@@ -98,8 +105,18 @@ export default {
   mounted () { this.load() },
   methods: {
     filter () {},
-    ack (row) { row.status = '已确认'; this.$message.success(row.name + ' 已确认') },
-    saveCfg () { this.configDialog = false; this.$message.success('预警值已保存') },
+    ack (row) {
+      this.$post('php', 'upgrade/energy_warning_ack', { id: row.id }).then((res) => {
+        if (res.status === 200) { this.d = res.data; this.$message.success(row.name + ' 已确认') }
+      })
+    },
+    saveCfg () {
+      if (!this.cfg.name || !(this.cfg.limit > 0)) { this.$message.warning('请选择对象并填写大于 0 的预警值'); return }
+      this.$post('php', 'upgrade/energy_warning_config', this.cfg).then((res) => {
+        if (res.data && res.data.status === 400) { this.$message.error(res.data.msg); return }
+        if (res.status === 200) { this.d = res.data; this.configDialog = false; this.$message.success('预警值已保存并重新计算') }
+      })
+    },
     load () { this.$post('php', 'upgrade/energy_warnings', {}).then((res) => { if (res.status === 200) this.d = res.data }) }
   }
 }

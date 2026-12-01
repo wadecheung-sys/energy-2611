@@ -8,7 +8,7 @@
 
     <div v-if="tab === 'org'" class="up-row stretch">
       <div class="up-col" style="width:32%">
-        <up-panel title="集团 / 分公司级组织机构">
+        <up-panel title="集团 / 分公司 / 部门 / 班组">
           <template slot="extra"><el-button type="text" size="small" @click="addOrg">新增</el-button></template>
           <el-tree :data="orgTree" :props="{ label: 'name', children: 'children' }" node-key="id" :default-expanded-keys="[1, 10]" :expand-on-click-node="false" @node-click="pickOrg" style="background:transparent;color:#dfe9f5"></el-tree>
         </up-panel>
@@ -24,7 +24,7 @@
             <li><span class="k">数据范围</span><span class="v">{{ org.parent ? '本单位' : '集团及所属单位' }}</span></li>
           </ul>
           <div class="up-desc" v-else>选择左侧机构查看信息。</div>
-          <div class="up-desc up-mt12">组织机构按集团 → 分公司 → 部门 → 班组四级维护，角色与数据权限随机构层级继承。</div>
+          <div class="up-desc up-mt12">组织机构按集团 → 分公司 → 部门 → 班组四级维护；角色与数据范围在此配置，实际访问控制由服务端授权生效。</div>
         </up-panel>
       </div>
     </div>
@@ -125,30 +125,53 @@ export default {
   mounted () { this.load() },
   methods: {
     load () {
-      this.$post('php', 'upgrade/org_tree', {}).then((res) => { if (res.status === 200) this.orgs = res.data.list })
+      this.$post('php', 'upgrade/org_tree', {}).then((res) => {
+        if (res.status === 200) {
+          this.orgs = res.data.list
+          if (!this.org) this.org = this.orgs.find((o) => o.parent === null) || this.orgs[0] || null
+        }
+      })
       this.$post('php', 'upgrade/roles', {}).then((res) => { if (res.status === 200) this.roles = res.data.list })
       this.$post('php', 'upgrade/users', {}).then((res) => { if (res.status === 200) this.allUsers = res.data.list })
     },
     pickOrg (node) { this.org = this.orgs.find((o) => o.id === node.id) },
-    addOrg () { this.dlg = { show: true, title: '新增机构', kind: 'org', form: { name: '', code: '', leader: '', users: 0, parent: this.org ? this.org.id : null } } },
+    orgDepth (org) {
+      let depth = 0; let cur = org; let guard = 0
+      while (cur && cur.parent !== null && cur.parent !== undefined && guard++ < 10) { depth++; cur = this.orgs.find((o) => o.id === cur.parent) }
+      return depth
+    },
+    addOrg () {
+      if (!this.org) { this.$message.warning('请先选择上级机构'); return }
+      if (this.orgDepth(this.org) >= 3) { this.$message.warning('组织机构仅支持集团、分公司、部门、班组四级'); return }
+      this.dlg = { show: true, title: '新增机构', kind: 'org', form: { name: '', code: '', leader: '', users: 0, parent: this.org.id } }
+    },
     addRole () { this.dlg = { show: true, title: '新增角色', kind: 'role', form: { code: 'ROLE_' + Math.floor(100 + Math.random() * 900), name: '', desc: '', scope: '集团', users: 0, menuList: [] } } },
     addUser () { this.dlg = { show: true, title: '新增用户', kind: 'user', form: { uname: '', name: '', org: '', roles: [], status: '启用', last: '—', phone: '—' } } },
     save () {
       const f = this.dlg.form
-      if (this.dlg.kind === 'org') { if (!f.name) { this.$message.warning('请填写机构名称'); return } this.orgs.push(Object.assign({ id: Date.now() }, f)) }
-      if (this.dlg.kind === 'role') { if (!f.name) { this.$message.warning('请填写角色名称'); return } this.roles.push(Object.assign({ id: Date.now(), menus: f.menuList.join('、') || '待配置' }, f)) }
-      if (this.dlg.kind === 'user') { if (!f.uname) { this.$message.warning('请填写用户名'); return } this.allUsers.push(Object.assign({ id: Date.now() }, f)) }
+      if (this.dlg.kind === 'org') { if (!f.name) { this.$message.warning('请填写机构名称'); return } this.orgs.push(Object.assign({ id: Date.now() }, f)); this.persist('orgs') }
+      if (this.dlg.kind === 'role') { if (!f.name) { this.$message.warning('请填写角色名称'); return } this.roles.push(Object.assign({ id: Date.now(), menus: f.menuList.join('、') || '待配置' }, f)); this.persist('roles') }
+      if (this.dlg.kind === 'user') { if (!f.uname) { this.$message.warning('请填写用户名'); return } this.allUsers.push(Object.assign({ id: Date.now() }, f)); this.persist('users') }
       this.dlg.show = false
       this.$message.success('已保存')
     },
+    persist (kind) {
+      const list = kind === 'orgs' ? this.orgs : kind === 'roles' ? this.roles : this.allUsers
+      this.$post('php', 'upgrade/permission_save', { kind, list }).then((res) => {
+        if (res.data && res.data.status === 400) this.$message.error(res.data.msg)
+      })
+    },
     perm (row) { this.$message.info('「' + row.name + '」功能权限：' + row.menus) },
-    copy (row) { this.roles.push(Object.assign({}, row, { id: Date.now(), name: row.name + '（副本）', code: row.code + '_COPY', users: 0 })); this.$message.success('已复制角色') },
-    del (row) { this.$confirm('确定删除角色「' + row.name + '」？', '提示', { type: 'warning' }).then(() => { this.roles.splice(this.roles.indexOf(row), 1) }).catch(() => {}) },
+    copy (row) { this.roles.push(Object.assign({}, row, { id: Date.now(), name: row.name + '（副本）', code: row.code + '_COPY', users: 0 })); this.persist('roles'); this.$message.success('已复制角色') },
+    del (row) {
+      if (this.allUsers.some((u) => (u.roles || []).indexOf(row.name) > -1)) { this.$message.warning('该角色已分配用户，请先调整用户角色'); return }
+      this.$confirm('确定删除角色「' + row.name + '」？', '提示', { type: 'warning' }).then(() => { this.roles.splice(this.roles.indexOf(row), 1); this.persist('roles'); this.$message.success('已删除角色') }).catch(() => {})
+    },
     assign (row) {
       const names = this.roles.map((x) => x.name).join(' / ')
-      this.$prompt('可分配角色：' + names, '分配角色', { inputValue: row.roles.join(','), inputPlaceholder: '多个角色用逗号分隔' }).then(({ value }) => { row.roles = value.split(/[,，]/).map((s) => s.trim()).filter((s) => s); this.$message.success('已更新') }).catch(() => {})
+      this.$prompt('可分配角色：' + names, '分配角色', { inputValue: row.roles.join(','), inputPlaceholder: '多个角色用逗号分隔' }).then(({ value }) => { row.roles = value.split(/[,，]/).map((s) => s.trim()).filter((s) => s); this.persist('users'); this.$message.success('已更新') }).catch(() => {})
     },
-    toggle (row) { row.status = row.status === '启用' ? '停用' : '启用'; this.$message.success('已' + row.status) }
+    toggle (row) { row.status = row.status === '启用' ? '停用' : '启用'; this.persist('users'); this.$message.success('已' + row.status) }
   }
 }
 </script>

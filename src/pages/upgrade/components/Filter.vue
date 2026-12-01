@@ -7,7 +7,7 @@
     </el-radio-group>
     <template v-if="dims && dims.length">
       <span class="up-filter-label">{{ dimLabel || '维度' }}</span>
-      <el-select v-model="dim" size="small" class="up-filter-select" @change="emitChange">
+      <el-select v-model="dimValue" size="small" class="up-filter-select" @change="emitChange">
         <el-option v-for="d in dims" :key="d.value" :label="d.label" :value="d.value"></el-option>
       </el-select>
     </template>
@@ -23,12 +23,17 @@ export default {
     dim: { type: String, default: '' },
     dimLabel: { type: String, default: '维度' }
   },
-  data () { return { ptype: this.value } },
+  data () { return { ptype: this.value, dimValue: this.dim } },
   watch: {
-    value (v) { this.ptype = v }
+    value (v) { this.ptype = v },
+    dim (v) { this.dimValue = v }
   },
   methods: {
-    emitChange () { this.$emit('change', { ptype: this.ptype, dim: this.dim }) }
+    emitChange () {
+      this.$emit('input', this.ptype)
+      this.$emit('update:dim', this.dimValue)
+      this.$emit('change', { ptype: this.ptype, dim: this.dimValue })
+    }
   }
 }
 </script>

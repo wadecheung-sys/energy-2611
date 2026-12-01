@@ -1,12 +1,12 @@
 <template>
   <div class="up-page">
     <div class="up-toolbar">
-      <div class="up-desc">按不同维度拆分港口碳排放：时间、分公司、重点设备、泊位。</div>
+      <div class="up-desc">按不同维度拆分港口碳排放；重点设备与泊位维度仅统计设备用电产生的排放。</div>
       <up-filter v-model="query.ptype" :dim="query.dim" :dims="dims" dim-label="拆分维度" @change="onChange"></up-filter>
     </div>
 
     <div class="up-grid-3" style="margin-bottom:12px">
-      <up-kpi label="本期碳排放合计" :value="d.total" unit="tCO₂" :sub="rows.length" sub-unit=" 项" trend-text="拆分项数" tone="blue"></up-kpi>
+      <up-kpi :label="d.totalLabel || '本期碳排放合计'" :value="d.total" unit="tCO₂" :sub="rows.length" sub-unit=" 项" trend-text="拆分项数" tone="blue"></up-kpi>
       <up-kpi label="拆分维度" :value="dimLabel" sub="点击上方切换维度重新拆分" tone="cyan"></up-kpi>
       <up-kpi label="占比最高项" :value="top.name || '--'" :sub="top.value !== undefined ? top.value + ' tCO₂（' + top.ratio + '%）' : ''" tone="orange"></up-kpi>
     </div>

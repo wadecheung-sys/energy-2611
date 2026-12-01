@@ -31,17 +31,18 @@ import UpMix from '../mixin'
 export default {
   name: 'PushLogs',
   mixins: [UpMix],
-  data () { return { d: {}, extra: [] } },
+  data () { return { d: {} } },
   computed: {
     s () { return this.d.summary || {} },
-    list () { return this.extra.concat(this.d.list || []) }
+    list () { return this.d.list || [] }
   },
   mounted () { this.load() },
   methods: {
     load () { this.$post('php', 'upgrade/push_logs', {}).then((res) => { if (res.status === 200) this.d = res.data }) },
     manual () {
-      this.extra.unshift({ id: Date.now(), batch: 'PS202611301600', time: '2026-11-30 16:00', target: '河港集团数据中台', total: 228, success: 228, fail: 0, cost: '296 ms', status: '成功' })
-      this.$message.success('推送完成：228 条记录全部成功')
+      this.$post('php', 'upgrade/push_log_manual', {}).then((res) => {
+        if (res.status === 200) { this.d = res.data; this.$message.success('推送完成：228 条记录全部成功') }
+      })
     }
   }
 }

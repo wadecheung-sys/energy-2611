@@ -16,7 +16,7 @@
       <up-kpi label="用电量" :value="s.elec" unit="万kWh" :sub="s.elecYoy" tone="blue"></up-kpi>
       <up-kpi label="综合能耗" :value="s.tce" unit="tce" tone="cyan"></up-kpi>
       <up-kpi label="单位吞吐量能耗变化" :value="s.perTonChange" unit="%" tone="green"></up-kpi>
-      <up-kpi label="评估节电量" :value="s.savedKwh" unit="kWh" :sub="s.savedTce" sub-unit=" tce" tone="orange"></up-kpi>
+      <up-kpi :label="saving.label" :value="saving.kwh" unit="kWh" :sub="saving.tce + ' tce'" tone="orange"></up-kpi>
     </div>
 
     <div class="up-row stretch">
@@ -36,7 +36,7 @@
             </tbody>
           </table>
           <h3>二、节能成效</h3>
-          <p>通过优化作业调度与待机策略，评估期内实现节电量约 <b>{{ s.savedKwh }}</b> kWh，折合标煤 <b>{{ s.savedTce }}</b> tce；{{ idle.top }}等设备的空载时间占比较上期有所下降。</p>
+          <p>{{ saving.text }} <b>{{ saving.kwh }}</b> kWh，折合标煤 <b>{{ saving.tce }}</b> tce；{{ idle.top }}等设备的空载损耗需结合作业工况持续优化。</p>
           <h3>三、存在问题</h3>
           <ol>
             <li v-for="p in d.problems" :key="p.name"><b>{{ p.name }}</b>：{{ p.detail }}</li>
@@ -58,16 +58,21 @@
   </div>
 </template>
 <script>
-import UpMix, { barSeries, AXIS, TOOLTIP, GRID, COLORS, MONTH_LABELS } from '../mixin'
+import UpMix, { barSeries, AXIS, TOOLTIP, GRID, COLORS } from '../mixin'
 
 export default {
   name: 'SavingReport',
   mixins: [UpMix],
-  data () { return { cycle: 'month', d: {}, idleRows: [], trend: { cur: [], prev: [] } } },
+  data () { return { cycle: 'month', d: {}, idleRows: [] } },
   computed: {
     s () { return this.d.summary || {} },
     idle () { return this.d.idle || {} },
-    months () { return this.cycle === 'year' ? MONTH_LABELS : this.cycle === 'quarter' ? MONTH_LABELS.slice(9) : MONTH_LABELS.slice(10) },
+    trend () { return this.d.trend || { labels: [], cur: [], prev: [] } },
+    saving () {
+      const kwh = Number(this.s.savedKwh) || 0; const tce = Number(this.s.savedTce) || 0
+      return { label: kwh < 0 ? '评估增电量' : '评估节电量', kwh: Math.abs(kwh), tce: Math.abs(tce), text: kwh < 0 ? '本期单位吞吐量能耗同比上升，按同期强度折算增电量约' : '通过优化作业调度与待机策略，评估期内实现节电量约' }
+    },
+    months () { return this.trend.labels || [] },
     trendOpt () {
       const cur = this.trend.cur; const prev = this.trend.prev
       return { color: [COLORS.blue, COLORS.orange], tooltip: TOOLTIP, legend: { textStyle: { color: '#dfe9f5' }, top: 0 }, grid: Object.assign({}, GRID, { bottom: 24 }), xAxis: Object.assign({ type: 'category', data: this.months }, AXIS), yAxis: Object.assign({ type: 'value' }, AXIS), series: [Object.assign(barSeries('本期用电', cur, COLORS.blue), { barMaxWidth: 26 }), Object.assign(barSeries('同期用电', prev, COLORS.orange), { barMaxWidth: 26 })] }
@@ -81,10 +86,6 @@ export default {
       this.$post('php', 'upgrade/saving_report', { cycle: this.cycle }).then((res) => {
         if (res.status !== 200) return
         this.d = res.data
-        const idx = this.cycle === 'year' ? MONTH_LABELS.map((_, i) => i) : this.cycle === 'quarter' ? [9, 10, 11] : [10]
-        const w = [7.6, 6.8, 8.0, 7.9, 8.4, 8.8, 9.3, 9.4, 8.6, 8.3, 8.4, 8.5]
-        const k = [0.97, 1.04, 0.95, 1.02, 0.96, 1.05, 0.98, 1.03, 0.94, 1.01, 0.99, 1.02]
-        this.trend = { cur: idx.map((i) => Math.round(5424.7 * w[i] * 10) / 10), prev: idx.map((i) => Math.round(5424.7 * w[i] * k[i] * 10) / 10) }
       })
       this.$post('php', 'upgrade/idle', {}).then((res) => { if (res.status === 200) this.idleRows = res.data.rows })
     },
@@ -93,7 +94,7 @@ export default {
       const html = '<html><head><meta charset="utf-8"></head><body style="font-family:Microsoft YaHei">' +
         '<h2 style="text-align:center">' + this.d.title + '</h2><p>编制：能源管理部 · 自动生成于 ' + this.d.generated + '</p>' +
         '<h3>一、能耗概况</h3><p>本期完成吞吐量 ' + s.throughput + ' TEU，用电量 ' + s.elec + ' 万 kWh（同比 ' + s.elecYoy + '%），综合能耗 ' + s.tce + ' tce，单位吞吐量综合能耗 ' + s.perTon + ' kWh/TEU（' + s.perTonChange + '%）。</p>' +
-        '<h3>二、节能成效</h3><p>评估期内实现节电量约 ' + s.savedKwh + ' kWh，折合标煤 ' + s.savedTce + ' tce。</p>' +
+        '<h3>二、节能成效</h3><p>' + this.saving.text + ' ' + this.saving.kwh + ' kWh，折合标煤 ' + this.saving.tce + ' tce。</p>' +
         '<h3>三、存在问题</h3><ol>' + (this.d.problems || []).map((p) => '<li><b>' + p.name + '</b>：' + p.detail + '</li>').join('') + '</ol>' +
         '<h3>四、改进建议</h3><ol>' + (this.d.advices || []).map((a) => '<li>' + a + '</li>').join('') + '</ol></body></html>'
       const blob = new Blob(['\ufeff' + html], { type: 'application/msword' })

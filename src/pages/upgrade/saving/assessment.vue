@@ -1,7 +1,7 @@
 <template>
   <div class="up-page">
     <div class="up-toolbar">
-      <div class="up-desc">对重点设备、班组、部门进行能效考核：以定额值为基准计算完成率与得分，划分 A / B / C / D 等级。</div>
+      <div class="up-desc">以定额值为基准计算完成率；得分 = 100 −（实际值 ÷ 定额值 − 0.9）×250，限制在 40–100 分，并按 90 / 75 / 60 分划分 A / B / C / D 等级。</div>
       <el-radio-group v-model="kind" size="small" @change="filter">
         <el-radio-button label="">全部</el-radio-button>
         <el-radio-button label="重点设备">重点设备</el-radio-button>

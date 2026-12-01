@@ -3,7 +3,7 @@
     <div class="up-toolbar">
       <div class="up-desc">按变电所和各单位展示对应电表 / 水表数据（名称、表底数、所属单位、泊位、通讯状态由唐港股份数据中台对接获取），变电所展示进出线占比率。</div>
       <div class="up-actions">
-        <el-radio-group v-model="type" size="small" @change="reload">
+        <el-radio-group v-model="type" size="small" @change="query">
           <el-radio-button label="">全部</el-radio-button>
           <el-radio-button label="电">电表</el-radio-button>
           <el-radio-button label="水">水表</el-radio-button>
@@ -12,19 +12,19 @@
     </div>
 
     <div class="up-grid-5" style="margin-bottom:12px">
-      <up-kpi label="水电表总数" :value="summary.total" unit="块" sub="电表 76 / 水表 24" tone="blue"></up-kpi>
+      <up-kpi label="水电表总数" :value="summary.total" unit="块" :sub="'电表 ' + (summary.elec || 0) + ' / 水表 ' + (summary.water || 0)" tone="blue"></up-kpi>
       <up-kpi label="在线" :value="summary.online" unit="块" tone="green"></up-kpi>
       <up-kpi label="离线 / 故障" :value="summary.offline + summary.fault" unit="块" :sub="summary.fault" sub-unit=" 块故障" tone="red"></up-kpi>
       <up-kpi label="通讯完好率" :value="summary.integ" unit="%" tone="cyan"></up-kpi>
-      <up-kpi label="中台最近同步" :value="summary.syncTime" sub="周期 5 分钟 · 成功 97 / 失败 3" tone="purple" size="20px"></up-kpi>
+      <up-kpi label="中台最近同步" :value="summary.syncTime" :sub="'周期 5 分钟 · 成功 ' + (sync.success || 0) + ' / 失败 ' + (sync.fail || 0)" tone="purple" size="20px"></up-kpi>
     </div>
 
     <div class="up-row stretch">
       <div class="up-col" style="width:24%">
         <up-panel title="变电所 / 单位">
           <div style="padding:4px 0 8px 8px">
-            <el-input v-model="sub" size="small" placeholder="按变电所筛选" clearable @change="reload" style="margin-bottom:8px"></el-input>
-            <el-select v-model="company" size="small" placeholder="全部单位" clearable @change="reload" style="width:100%">
+            <el-input v-model="sub" size="small" placeholder="按变电所筛选" clearable @change="query" style="margin-bottom:8px"></el-input>
+            <el-select v-model="company" size="small" placeholder="全部单位" clearable @change="query" style="width:100%">
               <el-option v-for="c in companies" :key="c" :label="c" :value="c"></el-option>
             </el-select>
           </div>
@@ -65,7 +65,7 @@
 
     <up-panel title="水电表台账">
       <template slot="extra">
-        <el-pagination layout="total, prev, pager, next, sizes" :total="total" :page-size="size" :current-page.sync="page" :page-sizes="[10, 20, 50]" @current-change="reload" @size-change="reload" small></el-pagination>
+        <el-pagination layout="total, prev, pager, next, sizes" :total="total" :page-size="size" :current-page.sync="page" :page-sizes="[10, 20, 50]" @current-change="reload" @size-change="sizeChange" small></el-pagination>
       </template>
       <el-table :data="list" class="up-el-table" size="small" style="width:100%">
         <el-table-column prop="code" label="表号" width="110"></el-table-column>
@@ -113,20 +113,22 @@ export default {
       }
     },
     companyOpt () {
-      const rows = (this.d.byCompany || []).slice().sort((a, b) => a.rate - b.rate)
+      const rows = (this.d.byCompany || []).slice().sort((a, b) => a.integ - b.integ)
       return {
         color: [COLORS.blue], tooltip: TOOLTIP, grid: Object.assign({}, GRID, { left: 110, top: 8 }),
         xAxis: Object.assign({ type: 'value', max: 100 }, AXIS),
         yAxis: Object.assign({ type: 'category', data: rows.map((r) => r.name) }, AXIS),
-        series: [Object.assign(barSeries('在线率', rows.map((r) => r.rate), COLORS.blue), { barWidth: 10, label: { show: true, position: 'right', color: '#fff', formatter: '{c}%' } })]
+        series: [Object.assign(barSeries('在线率', rows.map((r) => r.integ), COLORS.blue), { barWidth: 10, label: { show: true, position: 'right', color: '#fff', formatter: '{c}%' } })]
       }
     }
   },
   watch: { '$route': 'reload' },
   mounted () { this.reload() },
   methods: {
-    onNode (node) { this.company = node.company || ''; if (node.sub) this.sub = node.sub; this.page = 1; this.reload() },
-    reloadSub () { this.sub = this.curSub; this.page = 1; this.reload() },
+    onNode (node) { this.company = node.company || ''; this.sub = node.sub || ''; this.page = 1; this.reload() },
+    reloadSub () { this.sub = this.curSub; this.company = ''; this.page = 1; this.reload() },
+    query () { this.page = 1; this.reload() },
+    sizeChange (v) { this.size = v; this.page = 1; this.reload() },
     reload () {
       const q = { type: this.type, sub: this.sub, company: this.company, page: this.page, size: this.size }
       this.$post('php', 'upgrade/meters', q).then((res) => {

@@ -2,7 +2,7 @@
   <div class="up-page">
     <div class="up-toolbar">
       <div class="up-desc">重点设备（门机、卸船机、装船机、皮带机、岸桥、场桥）能耗报表，按日 / 月 / 年展示，并对照国标值。</div>
-      <up-filter v-model="ptype" @change="scale"></up-filter>
+      <up-filter v-model="ptype" @change="load"></up-filter>
     </div>
     <div class="up-grid-4" style="margin-bottom:12px">
       <up-kpi label="重点设备" :value="total.count" unit="台" tone="blue"></up-kpi>
@@ -44,15 +44,13 @@
 import UpMix, { barSeries, lineSeries, AXIS, TOOLTIP, GRID, COLORS } from '../mixin'
 
 const PT = { day: '日', month: '月', year: '年' }
-const K = { day: 1 / 30, month: 1, year: 12 }
 export default {
   name: 'DeviceReport',
   mixins: [UpMix],
   data () { return { ptype: 'month', raw: [] } },
   computed: {
-    k () { return K[this.ptype] },
     ptLabel () { return PT[this.ptype] },
-    rows () { return this.raw.map((r) => Object.assign({}, r, { kwh: Math.round(r.kwh * this.k), runH: Math.round(r.runH * this.k), throughput: Math.round(r.throughput * this.k), tce: r2(r.tce * this.k) })) },
+    rows () { return this.raw },
     total () {
       return { count: this.rows.reduce((a, r) => a + r.count, 0), kwh: this.rows.reduce((a, r) => a + r.kwh, 0), tce: r2(this.rows.reduce((a, r) => a + r.tce, 0)), over: this.rows.filter((r) => r.gap > 0).length }
     },
@@ -63,8 +61,7 @@ export default {
   },
   mounted () { this.load() },
   methods: {
-    load () { this.$post('php', 'upgrade/device_report', {}).then((res) => { if (res.status === 200) this.raw = res.data.list }) },
-    scale () {},
+    load () { this.$post('php', 'upgrade/device_report', { ptype: this.ptype }).then((res) => { if (res.status === 200) this.raw = res.data.list }) },
     summary (cols) { return ['合计', this.total.count, '', this.total.kwh.toLocaleString(), '', '', '', '', '', r2(this.total.tce), ''] },
     exportCsv () {
       const head = ['设备类型', '数量', '运行时间(h)', '用电量(kWh)', '单位吞吐量能耗', '国标值', '偏差%', '折标(tce)']

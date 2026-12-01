@@ -130,6 +130,12 @@ export default {
     openEdit (col, key) { this.form = { date: col.date, key, letter: col[key] }; this.dialog = true },
     saveEdit (letter) {
       const f = this.form
+      const index = this.cols.findIndex((c) => c.date === f.date); const col = this.cols[index]
+      if (letter && col) {
+        const other = f.key === 'day' ? 'night' : 'day'
+        const adjacent = f.key === 'day' ? (index > 0 && this.cols[index - 1].night === letter) : (index < this.cols.length - 1 && this.cols[index + 1].day === letter)
+        if (col[other] === letter || adjacent) { this.$message.warning('同一班组不可在同日或相邻班次连续值班，请调整班组'); return }
+      }
       this.$post('php', 'upgrade/team/schedule_set', { deptId: this.query.deptId, date: f.date, field: f.key, letter: letter, start: this.query.start, days: this.query.days }).then((res) => {
         if (res.status === 200) { this.d = res.data; this.dialog = false; this.$message.success(letter ? '排班已调整' : '已恢复默认轮班') }
       })

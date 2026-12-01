@@ -2,7 +2,7 @@
   <div class="up-page">
     <div class="up-toolbar">
       <div class="up-desc">为 5 台共用一块电表（{{ d.shared }}）的门机分别安装支持自动采集、远程传输的智能计量表计，实现每台门机电耗数据独立实时采集。</div>
-      <up-tag text="正常"></up-tag>
+      <up-tag :text="s.online === list.length && list.length ? '全部在线' : '部分离线'"></up-tag>
     </div>
 
     <div class="up-grid-4" style="margin-bottom:12px">
@@ -19,11 +19,11 @@
         </up-panel>
       </div>
       <div class="up-col" style="width:40%">
-        <up-panel title="改造成效">
+        <up-panel title="计量覆盖情况">
           <ul class="up-list">
-            <li><span class="k">改造前（共用表计量）</span><span class="v">{{ d.before }} kWh</span></li>
-            <li><span class="k">改造后（单机独立计量）</span><span class="v">{{ d.after }} kWh</span></li>
-            <li><span class="k">计量差值</span><span class="v" style="color:#ffb14a">+{{ d.delta }} kWh</span></li>
+            <li><span class="k">表计安装覆盖率</span><span class="v">{{ s.installRate }}%（{{ s.installed }} / {{ list.length }}）</span></li>
+            <li><span class="k">投运覆盖率</span><span class="v">{{ s.runningRate }}%（{{ s.running }} / {{ list.length }}）</span></li>
+            <li><span class="k">独立采集在线率</span><span class="v" style="color:#ffb14a">{{ s.onlineRate }}%（{{ s.online }} / {{ list.length }}）</span></li>
             <li><span class="k">计量方式</span><span class="v">单机直采 · 15 分钟上送</span></li>
             <li><span class="k">数据去向</span><span class="v">河港集团数据中台</span></li>
           </ul>

@@ -10,7 +10,7 @@
       <up-kpi label="直接排放（范围一）" :value="d.scope && d.scope.s1" unit="tCO₂" sub="油品、天然气" tone="orange"></up-kpi>
       <up-kpi label="间接排放（范围二）" :value="d.scope && d.scope.s2" unit="tCO₂" sub="外购电力、水" tone="cyan"></up-kpi>
       <up-kpi label="绿电使用节碳" :value="d.greenCarbon" unit="tCO₂" :sub="d.greenRate" sub-unit="%" trend-text="绿电占比" tone="green"></up-kpi>
-      <up-kpi label="碳强度" :value="d.intensity" unit="tCO₂/万TEU" sub="按年吞吐量 512400 TEU" tone="purple"></up-kpi>
+      <up-kpi label="碳强度" :value="d.intensity" unit="tCO₂/万TEU" :sub="'本期吞吐量 ' + (d.throughput || 0) + ' TEU'" tone="purple"></up-kpi>
     </div>
 
     <div class="up-row stretch">

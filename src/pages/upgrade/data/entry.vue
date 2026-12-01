@@ -1,7 +1,7 @@
 <template>
   <div class="up-page">
     <div class="up-toolbar">
-      <div class="up-desc">{{ tab === 'handling' ? '各单位每月按固定格式录入吞吐量（外贸 / 内贸），录入后作业量报表与相关分析即时采用。' : '录入各单位下月的能耗目标值，用能考核按目标值与实际用量计算完成率。' }}</div>
+      <div class="up-desc">{{ tab === 'handling' ? '各单位每月按固定格式录入吞吐量（外贸 / 内贸），录入后作业量报表与相关分析即时采用。' : '按所选月份录入各单位能耗目标值，用能考核按目标值与实际用量计算完成率。' }}</div>
       <el-date-picker v-model="month" type="month" value-format="yyyy-MM" size="small" style="width:130px" @change="load"></el-date-picker>
     </div>
 
@@ -66,7 +66,10 @@ export default {
     save () {
       const rows = this.rows.map((r) => Object.assign({}, r, { time: undefined }))
       this.$post('php', this.api + '_save', { month: this.month, rows }).then((res) => {
-        if (res.status === 200) { this.rows = res.data.list; this.$message.success('已保存，相关报表与考核即时生效') }
+        if (res.status === 200) {
+          this.rows = res.data.list
+          this.$message.success(this.tab === 'handling' ? '已保存，作业量报表、能耗分析、公司报表、节能报告与碳强度即时采用' : '已保存，用能考核按新目标值重新计算')
+        }
       })
     }
   }

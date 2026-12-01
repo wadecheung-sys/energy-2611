@@ -5,7 +5,7 @@
       <up-filter v-model="ptype" @change="load"></up-filter>
     </div>
     <div class="up-grid-4" style="margin-bottom:12px">
-      <up-kpi label="平均线损率" :value="avg.rate" unit="%" tone="blue" size="30px"></up-kpi>
+      <up-kpi label="综合线损率" :value="avg.rate" unit="%" tone="blue" size="30px"></up-kpi>
       <up-kpi label="进线电量" :value="avg.inbound" unit="kWh" tone="cyan"></up-kpi>
       <up-kpi label="损失电量" :value="avg.loss" unit="kWh" tone="orange"></up-kpi>
       <up-kpi label="超限配电室" :value="avg.over" unit="个" tone="red"></up-kpi>
@@ -40,8 +40,9 @@ export default {
   computed: {
     ptLabel () { return PT[this.ptype] },
     avg () {
-      const n = this.rows.length || 1
-      return { rate: r2(this.rows.reduce((a, r) => a + r.rate, 0) / n), inbound: Math.round(this.rows.reduce((a, r) => a + r.inbound, 0)), loss: Math.round(this.rows.reduce((a, r) => a + r.loss, 0)), over: this.rows.filter((r) => r.status === '超限').length }
+      const inbound = this.rows.reduce((a, r) => a + r.inbound, 0)
+      const loss = this.rows.reduce((a, r) => a + r.loss, 0)
+      return { rate: r2(loss / Math.max(1, inbound) * 100), inbound: Math.round(inbound), loss: Math.round(loss), over: this.rows.filter((r) => r.status === '超限').length }
     },
     chartOpt () {
       return {

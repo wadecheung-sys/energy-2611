@@ -63,23 +63,17 @@ export default {
   name: 'CarbonFactors',
   mixins: [UpMix],
   data () {
-    return { list: [], categories: [], cat: '', dialog: false, histDialog: false, form: null, cur: null }
+    return { list: [], categories: [], historyMap: {}, cat: '', dialog: false, histDialog: false, form: null, cur: null }
   },
   computed: {
     rows () { return this.cat ? this.list.filter((f) => f.category === this.cat) : this.list },
-    history () {
-      const f = this.cur || {}
-      return f.id ? [
-        { time: '2026-01-10 09:12', from: '0.5703', to: String(f.factor), by: '吴凯' },
-        { time: '2024-04-12 14:30', from: '0.5810', to: '0.5703', by: 'admin' }
-      ] : []
-    }
+    history () { return this.cur && this.cur.id ? (this.historyMap[this.cur.id] || []) : [] }
   },
   mounted () { this.load() },
   methods: {
     load () {
       this.$post('php', 'upgrade/carbon_factors', {}).then((res) => {
-        if (res.status === 200) { this.list = res.data.list; this.categories = res.data.categories }
+        if (res.status === 200) { this.list = res.data.list; this.categories = res.data.categories; this.historyMap = res.data.history || {} }
       })
     },
     openEdit (row) { this.cur = row; this.form = Object.assign({}, row); this.dialog = true },
@@ -91,16 +85,17 @@ export default {
       if (f.id) {
         this.$post('php', 'upgrade/carbon_factor_save', { id: f.id, factor: f.factor }).then((res) => {
           if (res.data && res.data.status === 400) { this.$message.error(res.data.msg); return }
-          this.afterSave(res.data.list)
+          this.afterSave(res.data)
         })
       } else {
         this.$post('php', 'upgrade/carbon_factor_add', f).then((res) => {
-          if (res.status === 200) { this.categories = res.data.list.map((x) => x.category).filter((c, i, a) => a.indexOf(c) === i); this.afterSave(res.data.list) }
+          if (res.status === 200) { this.categories = res.data.list.map((x) => x.category).filter((c, i, a) => a.indexOf(c) === i); this.afterSave(res.data) }
         })
       }
     },
-    afterSave (list) {
-      this.list = list
+    afterSave (data) {
+      this.list = data.list
+      this.historyMap = data.history || {}
       this.dialog = false
       this.$message.success('已保存，碳排放核算将按新因子计算')
     }

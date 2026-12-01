@@ -72,14 +72,16 @@ let CARBON_FACTORS = [
   { id: 9, category: '港口行业', name: '岸电替代船用燃油', activity: '替代油量', unit: 't', factor: 3.114, source: '交通运输部港口行业温室气体排放核算指南', updated: '2026-01-10', builtin: true },
   { id: 10, category: '港口行业', name: '装卸生产单位吞吐量基准', activity: '吞吐量', unit: '万TEU', factor: 2.6, source: '交通运输部港口行业温室气体排放核算指南', updated: '2026-01-10', builtin: true }
 ]
+const DEFAULT_CARBON_FACTORS = CARBON_FACTORS.map((f) => Object.assign({}, f))
+CARBON_FACTORS = store.get('carbon_factors', DEFAULT_CARBON_FACTORS).map((f) => Object.assign({}, f))
 
 // ---------------------------------------------------------------- 绿电
 const GREEN = {
-  pv: { name: '光伏', cap: 4.2, capUnit: 'MWp', year: 4860000, unit: 'kWh', count: 6 },
-  wind: { name: '风电', cap: 2.4, capUnit: 'MW', year: 5120000, unit: 'kWh', count: 4 },
-  storage: { name: '储能', cap: 2.0, capUnit: 'MWh', year: 1280000, unit: 'kWh', count: 2 },
-  shore: { name: '岸电', cap: 0.8, capUnit: 'MVA', year: 1860000, unit: 'kWh', count: 8 },
-  charger: { name: '充电桩', cap: 3.6, capUnit: 'MW', year: 540000, unit: 'kWh', count: 36 }
+  pv: { name: '光伏', cap: 4.2, power: 4.2, capUnit: 'MWp', year: 4860000, unit: 'kWh', count: 6 },
+  wind: { name: '风电', cap: 2.4, power: 2.4, capUnit: 'MW', year: 5120000, unit: 'kWh', count: 4 },
+  storage: { name: '储能', cap: 2.0, power: 1.0, capUnit: 'MWh', year: 1280000, unit: 'kWh', count: 2 },
+  shore: { name: '岸电', cap: 0.8, power: 0.8, capUnit: 'MVA', year: 1860000, unit: 'kWh', count: 8 },
+  charger: { name: '充电桩', cap: 3.6, power: 3.6, capUnit: 'MW', year: 540000, unit: 'kWh', count: 36 }
 }
 
 // ---------------------------------------------------------------- 工具
@@ -99,6 +101,10 @@ const MONTH_LABELS = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8
 
 /** 当前时间（固定在 2026-11-30，保证日月年口径稳定） */
 function now () { return new Date(2026, 10, 30, 16, 0, 0) }
+const pad2 = (v) => String(v).padStart(2, '0')
+function formatTime (d) {
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes())
+}
 
 /** 月序列（12 个月），total 为年总量；curMonth 之后月份为 0 */
 function monthly (total, key, prev) {
@@ -157,22 +163,57 @@ function carbonBreakdown (v) {
   const fw = factorOf('自来水').factor
   return [
     { key: 'elec', name: '电力', value: v.elec / 1000 * fe },
-    { key: 'oil', name: '油品', value: (v.diesel * 0.84 / 1000 + v.gasoline * 0.73 / 1000) * ((fd + fg) / 2) },
+    { key: 'oil', name: '油品', value: v.diesel * 0.84 / 1000 * fd + v.gasoline * 0.73 / 1000 * fg },
     { key: 'gas', name: '天然气', value: v.gas / 10000 * fn },
     { key: 'water', name: '自来水', value: v.water / 10000 * fw }
   ]
 }
 function energyOf (ptype, w) {
   const wv = w || 1
-  const r = rng(Math.round(wv * 1000) + ptype.length)
-  const jitter = (k) => 0.94 + r() * 0.12
+  // 所有页面共用同一期间活动水平，避免同周期总量因各接口独立扰动而无法勾稽
   return {
-    elec: periodValue(ANNUAL.elec, 'elec', ptype).value * wv * jitter(),
-    water: periodValue(ANNUAL.water, 'water', ptype).value * wv * jitter(),
-    gas: periodValue(ANNUAL.gas, 'gas', ptype).value * wv * jitter(),
-    diesel: periodValue(ANNUAL.diesel, 'diesel', ptype).value * wv * jitter(),
-    gasoline: periodValue(ANNUAL.gasoline, 'gasoline', ptype).value * wv * jitter()
+    elec: periodValue(ANNUAL.elec, 'elec', ptype).value * wv,
+    water: periodValue(ANNUAL.water, 'water', ptype).value * wv,
+    gas: periodValue(ANNUAL.gas, 'gas', ptype).value * wv,
+    diesel: periodValue(ANNUAL.diesel, 'diesel', ptype).value * wv,
+    gasoline: periodValue(ANNUAL.gasoline, 'gasoline', ptype).value * wv
   }
+}
+function previousEnergyOf (ptype, w) {
+  const wv = w || 1
+  return {
+    elec: periodValue(ANNUAL.elec, 'elec', ptype).prev * wv,
+    water: periodValue(ANNUAL.water, 'water', ptype).prev * wv,
+    gas: periodValue(ANNUAL.gas, 'gas', ptype).prev * wv,
+    diesel: periodValue(ANNUAL.diesel, 'diesel', ptype).prev * wv,
+    gasoline: periodValue(ANNUAL.gasoline, 'gasoline', ptype).prev * wv
+  }
+}
+/** 同一期间的吞吐量；人工录入后，分析、报表与碳强度共同采用 */
+function throughputOfPeriod (ptype, mk) {
+  const key = mk || '2026-11'
+  if (ptype === 'year') {
+    return sum(MONTH_W.map((_, i) => sum(handlingOfMonth('2026-' + String(i + 1).padStart(2, '0')).map((x) => x.total))))
+  }
+  const value = sum(handlingOfMonth(key).map((x) => x.total))
+  return ptype === 'day' ? value / DAYS_IN[monthIdx(key)] : value
+}
+/** 碳趋势按各能源活动水平与当期因子逐点核算，单位始终为 tCO₂ */
+function carbonSeries (ptype) {
+  const keys = ['elec', 'water', 'gas', 'diesel', 'gasoline']
+  const totals = { elec: ANNUAL.elec, water: ANNUAL.water, gas: ANNUAL.gas, diesel: ANNUAL.diesel, gasoline: ANNUAL.gasoline }
+  const series = keys.map((k) => periodSeries(totals[k], k, ptype))
+  const x = series[0].x
+  const values = x.map((_, i) => {
+    const cur = {}; const prev = {}
+    keys.forEach((k, ki) => { cur[k] = series[ki].cur[i]; prev[k] = series[ki].prev[i] })
+    return { cur: sum(carbonBreakdown(cur).map((p) => p.value)), prev: sum(carbonBreakdown(prev).map((p) => p.value)) }
+  })
+  const curTarget = sum(carbonBreakdown(energyOf(ptype)).map((p) => p.value))
+  const prevTarget = sum(carbonBreakdown(previousEnergyOf(ptype)).map((p) => p.value))
+  const curBase = Math.max(0.000001, sum(values.map((v) => v.cur)))
+  const prevBase = Math.max(0.000001, sum(values.map((v) => v.prev)))
+  return { x, cur: values.map((v) => r2(v.cur * curTarget / curBase)), prev: values.map((v) => r2(v.prev * prevTarget / prevBase)) }
 }
 /** 折标煤系数（tce） */
 const TCE = { elec: 0.1229 / 1000, water: 0.2571 / 1000, gas: 1.2143 / 1000, diesel: 1.4571 / 1000, gasoline: 1.4714 / 1000 }
@@ -221,7 +262,7 @@ function buildMeters () {
   SUBSTATIONS.forEach((s) => {
     // 进线表
     n++
-    list.push({ id: n, code: 'PJ' + String(3000 + n), name: s.inName + '进线表', type: '电', kind: '进线', sub: s.name, company: s.company, berth: '', reading: Math.round(18000000 + r() * 9000000), ratio: 100, status: r() < 0.95 ? '在线' : '离线', sync: '2026-11-30 15:58:12' })
+    list.push({ id: n, code: 'PJ' + String(3000 + n), name: s.inName + '表', type: '电', kind: '进线', sub: s.name, company: s.company, berth: '', reading: Math.round(18000000 + r() * 9000000), ratio: 100, status: r() < 0.95 ? '在线' : '离线', sync: '2026-11-30 15:58:12' })
     for (let i = 1; i <= s.loops; i++) {
       n++
       const b = BERTHS[Math.floor(r() * BERTHS.length)]
@@ -246,6 +287,8 @@ function meters () { if (!METERS) METERS = buildMeters(); return METERS }
 
 const METER_ALARM_TYPES = ['通讯中断', '数据异常', '表计故障', '电池欠压']
 function meterWorkorders () {
+  const saved = store.get('meter_workorders', null)
+  if (Array.isArray(saved)) return saved
   const r = rng(868686)
   const list = []
   for (let i = 0; i < 14; i++) {
@@ -253,19 +296,34 @@ function meterWorkorders () {
     const t = METER_ALARM_TYPES[Math.floor(r() * METER_ALARM_TYPES.length)]
     const day = 16 + Math.floor(r() * 14)
     const h = 8 + Math.floor(r() * 10)
+    const minute = 10 + Math.floor(r() * 50)
+    const alarmTime = new Date(2026, 10, day, h, minute)
     const status = day > 27 && r() < 0.6 ? (r() < 0.5 ? '待处理' : '处理中') : '已完成'
-    const fix = status === '已完成' ? '2026-11-' + day + ' ' + (h + 2 + Math.floor(r() * 30)) + ':' : ''
+    const hours = status === '已完成' ? r2(1 + r() * 30) : null
+    const fixTime = hours === null ? '' : formatTime(new Date(alarmTime.getTime() + hours * 3600000))
     list.push({
       id: i + 1, order: 'GD202611' + String(120 + i), meter: m.name, code: m.code, type: m.type, company: m.company, sub: m.sub,
       alarm: t, level: t === '表计故障' ? '高' : (t === '通讯中断' ? '中' : '低'),
-      time: '2026-11-' + day + ' ' + (h < 10 ? '0' + h : h) + ':' + (10 + Math.floor(r() * 50)),
-      fixTime: fix ? fix + (10 + Math.floor(r() * 50)) : '',
-      hours: status === '已完成' ? r2(1 + r() * 30) : null,
+      time: formatTime(alarmTime), fixTime, hours,
       status, owner: ['王磊', '李海涛', '赵建波', '张明'][Math.floor(r() * 4)],
       flow: status === '已完成' ? '派单 → 处理 → 验收' : (status === '处理中' ? '派单 → 处理中' : '已派单')
     })
   }
   return list.sort((a, b) => (a.time < b.time ? 1 : -1))
+}
+function meterOrdersData () {
+  const list = meterWorkorders()
+  const byCompany = COMPANIES.map((c) => {
+    const ms = meters().filter((m) => m.company === c)
+    const on = ms.filter((m) => m.status === '在线').length
+    const done = list.filter((o) => o.company === c && o.hours !== null && o.hours !== undefined)
+    return { name: c, total: ms.length, intact: on, rate: r2(on / Math.max(1, ms.length) * 100), alarms: list.filter((o) => o.company === c).length, avgHours: r2(sum(done.map((o) => o.hours)) / Math.max(1, done.length)) }
+  })
+  const done = list.filter((o) => o.hours !== null && o.hours !== undefined)
+  return {
+    list, byCompany, meterOptions: meters().map((m) => m.name),
+    summary: { intact: r2(meters().filter((m) => m.status === '在线').length / meters().length * 100), month: list.length, done: list.filter((o) => o.status === '已完成').length, doing: list.filter((o) => o.status !== '已完成').length, avgHours: r2(sum(done.map((o) => o.hours)) / Math.max(1, done.length)), byType: METER_ALARM_TYPES.map((t) => ({ name: t, value: list.filter((o) => o.alarm === t).length })) }
+  }
 }
 
 // ---------------------------------------------------------------- 门机单机计量（5 台共用表门机）
@@ -283,13 +341,21 @@ function pushLogs () {
   for (let i = 0; i < 40; i++) {
     const total = 228
     const fail = r() < 0.25 ? Math.floor(r() * 4) : 0
+    const minutes = 1439 - i * 15
     list.push({
-      id: i + 1, batch: 'PS20261130' + String(1440 - i * 15).padStart(4, '0'),
-      time: '2026-11-30 ' + String(Math.floor((1440 - i * 15) / 60)).padStart(2, '0') + ':' + String((1440 - i * 15) % 60).padStart(2, '0'),
+      id: i + 1, batch: 'PS20261130' + String(minutes).padStart(4, '0'),
+      time: '2026-11-30 ' + pad2(Math.floor(minutes / 60)) + ':' + pad2(minutes % 60),
       target: '河港集团数据中台', total, success: total - fail, fail, cost: Math.round(180 + r() * 400) + ' ms', status: fail ? '部分失败' : '成功'
     })
   }
-  return list
+  return store.get('push_manual_logs', []).concat(list)
+}
+function pushLogData () {
+  const manual = store.get('push_manual_logs', [])
+  return {
+    list: pushLogs(),
+    summary: { today: 96 + manual.length, success: 93 + manual.filter((x) => x.status === '成功').length, fail: 3 + manual.filter((x) => x.status !== '成功').length, avgCost: '312 ms', retry: 3 }
+  }
 }
 
 // ---------------------------------------------------------------- 节能分析
@@ -302,7 +368,7 @@ function analysisByDim (dim, ptype) {
   return labels.map((l, i) => {
     const w = weights[i] / tw
     const elec = base * w
-    const throughput = THROUGHPUT * (ptype === 'year' ? 1 : ptype === 'month' ? MONTH_W[10] : MONTH_W[10] / 30) * w
+    const throughput = throughputOfPeriod(ptype) * w
     const perTon = elec / throughput
     const target = elec * 0.95
     return {
@@ -315,19 +381,36 @@ function analysisByDim (dim, ptype) {
 function warnings () {
   const r = rng(777)
   const list = []
+  const configured = store.get('warning_limits', {})
+  const acknowledged = store.get('warning_acks', {})
   const levels = [['分公司', COMPANIES], ['泊位', BERTHS.map((b) => b.name)], ['部门', DEPARTMENTS], ['班组', TEAMS], ['设备', devices().filter((d) => d.type === '门机').slice(0, 10).map((d) => d.name)]]
   levels.forEach(([lvl, names]) => {
     names.forEach((nm) => {
-      const ratio = 0.82 + r() * 0.32
+      const baseRatio = 0.82 + r() * 0.32
+      const baseLimit = r2(1000 + r() * 4000)
+      const value = r2(baseLimit * baseRatio)
+      const id = lvl + '|' + nm
+      const limit = Number(configured[id]) > 0 ? Number(configured[id]) : baseLimit
+      const ratio = value / Math.max(0.01, limit)
+      const ack = acknowledged[id]
       list.push({
-        level: lvl, name: nm, energy: r() < 0.5 ? '电' : '油', limit: r2(1000 + r() * 4000), value: 0,
+        id, level: lvl, name: nm, energy: r() < 0.5 ? '电' : '油', limit, value,
         ratio: r2(ratio), status: ratio > 1 ? '超限' : (ratio > 0.9 ? '接近预警' : '正常'),
-        time: ratio > 0.9 ? '2026-11-' + (20 + Math.floor(r() * 10)) : ''
+        time: ratio > 0.9 ? '2026-11-' + (20 + Math.floor(r() * 10)) : '',
+        ackTime: ack && ack.time, ackBy: ack && ack.by
       })
     })
   })
-  list.forEach((w) => { w.value = r2(w.limit * w.ratio) })
   return list
+}
+function warningData () {
+  const list = warnings()
+  const alarms = list.filter((w) => w.status !== '正常')
+  return {
+    list,
+    summary: { total: list.length, over: list.filter((w) => w.status === '超限').length, near: list.filter((w) => w.status === '接近预警').length, normal: list.filter((w) => w.status === '正常').length, acked: alarms.filter((w) => w.ackTime).length },
+    byLevel: ['分公司', '泊位', '部门', '班组', '设备'].map((l) => ({ name: l, value: list.filter((w) => w.level === l && w.status !== '正常').length }))
+  }
 }
 function assessments () {
   const r = rng(4242)
@@ -363,7 +446,7 @@ function diagnoses () {
     const base = t.perTon * 420 * (0.6 + r() * 0.4)
     const actual = base * (1.12 + r() * 0.45)
     const perTon = t.perTon * (1 + r() * 0.5)
-    const kind = i % 2 === 0 ? '能耗偏离基准' : '单吨能耗预警'
+    const kind = i % 2 === 0 ? '能耗偏离基准' : '单位吞吐量能耗预警'
     list.push({
       id: i + 1, device: d.name, type: d.type, company: d.company, kind,
       base: r2(base), actual: r2(kind === '能耗偏离基准' ? actual : base * 1.02),
@@ -378,10 +461,10 @@ function diagnoses () {
 }
 function savingReport (cycle) {
   const label = cycle === 'month' ? '2026 年 11 月' : cycle === 'quarter' ? '2026 年第四季度' : '2026 年度'
-  const idx = cycle === 'month' ? [10] : cycle === 'quarter' ? [9, 10] : MONTH_W.map((_, i) => i)
-  const elec = sum(idx.map((i) => ANNUAL.elec * MONTH_W[i]))
-  const prevElec = sum(idx.map((i) => ANNUAL.elec * MONTH_W[i] * PREV_K[i]))
-  const throughput = THROUGHPUT * sum(idx.map((i) => MONTH_W[i]))
+  const idx = cycle === 'month' ? [10] : cycle === 'quarter' ? [9, 10, 11] : MONTH_W.map((_, i) => i)
+  const elec = sum(idx.map((i) => monthly(ANNUAL.elec, 'elec', false)[i]))
+  const prevElec = sum(idx.map((i) => monthly(ANNUAL.elec, 'elec', true)[i]))
+  const throughput = sum(idx.map((i) => sum(handlingOfMonth('2026-' + String(i + 1).padStart(2, '0')).map((x) => x.total))))
   const prevThroughput = throughput * 0.96
   const perTon = elec / throughput
   const prevPerTon = prevElec / prevThroughput
@@ -392,6 +475,11 @@ function savingReport (cycle) {
       elec: r2(elec / 10000), elecYoy: r2((elec - prevElec) / prevElec * 100),
       tce: r2(elec * TCE.elec), throughput: r2(throughput), perTon: r2(perTon), perTonChange: r2((perTon - prevPerTon) / prevPerTon * 100),
       savedKwh: Math.round((prevPerTon - perTon) * throughput), savedTce: r2((prevPerTon - perTon) * throughput * TCE.elec)
+    },
+    trend: {
+      labels: idx.map((i) => MONTH_LABELS[i]),
+      cur: idx.map((i) => r2(monthly(ANNUAL.elec, 'elec', false)[i] / 10000)),
+      prev: idx.map((i) => r2(monthly(ANNUAL.elec, 'elec', true)[i] / 10000))
     },
     idle: { idleKwh: sum(idle.map((d) => d.idleKwh)), ratio: r2(sum(idle.map((d) => d.idleKwh)) / sum(idle.map((d) => d.kwh)) * 100), top: idle.slice().sort((a, b) => b.idleEnergyRatio - a.idleEnergyRatio)[0].type },
     over: warnings().filter((w) => w.status === '超限').length,
@@ -411,41 +499,44 @@ function savingReport (cycle) {
 
 // ---------------------------------------------------------------- 报表
 function companyReport (ptype) {
-  const idx = ptype === 'year' ? MONTH_W.map((_, i) => i) : ptype === 'month' ? [10] : [10]
-  const div = ptype === 'day' ? DAYS_IN[10] : 1
   return COMPANIES.map((c, ci) => {
     const w = COMPANY_W[ci]
-    const elec = ANNUAL.elec * sum(idx.map((i) => MONTH_W[i])) * w / div
-    const water = ANNUAL.water * sum(idx.map((i) => MONTH_W[i])) * w / div
-    const gas = ANNUAL.gas * sum(idx.map((i) => MONTH_W[i])) * w / div
-    const oil = (ANNUAL.diesel + ANNUAL.gasoline) * sum(idx.map((i) => MONTH_W[i])) * w / div
-    const tce = elec * TCE.elec + water * TCE.water + gas * TCE.gas + oil * 0.84 * TCE.diesel
-    const throughput = THROUGHPUT * sum(idx.map((i) => MONTH_W[i])) * w / div
+    const v = energyOf(ptype, w)
+    const elec = v.elec; const water = v.water; const gas = v.gas
+    const oil = v.diesel + v.gasoline
+    const tce = toTce(v)
+    const throughput = throughputOfPeriod(ptype) * w
     return {
       company: c, elec: r2(elec / 10000), water: r2(water), gas: r2(gas), oil: r2(oil), tce: r2(tce),
       elecCost: r2(elec * 0.62 / 10000), waterCost: r2(water * 4.1 / 10000), gasCost: r2(gas * 3.6 / 10000), oilCost: r2(oil * 7.3 / 10000),
       cost: r2((elec * 0.62 + water * 4.1 + gas * 3.6 + oil * 7.3) / 10000),
-      throughput: r2(throughput), tcePerTon: r2(tce / throughput * 10000), yoy: r2(-8 + rng(ci * 17)() * 16)
+      throughput: r2(throughput), tcePerTon: r2(tce / Math.max(1, throughput) * 10000), yoy: r2(-8 + rng(ci * 17)() * 16)
     }
   })
 }
-function deviceReport () {
+function deviceReport (ptype) {
   const r = rng(5151)
+  const intensityR = rng(3131)
+  const days = ptype === 'day' ? 1 : ptype === 'year' ? sum(DAYS_IN) : DAYS_IN[10]
   return DEVICE_TYPES.map((t) => {
-    const kwh = Math.round(t.perTon * 420 * t.count * 30)
-    const throughput = kwh / t.perTon
-    const perTon = kwh / throughput
+    // 与能耗排名共用同一强度，避免一个页面全部达标、另一个页面却超标
+    const perTon = r2(t.perTon * (0.95 + intensityR() * 0.1))
+    const kwh = Math.round(t.perTon * 420 * t.count * days)
+    const throughput = kwh / perTon
+    const runH = Math.round((320 + r() * 220) * days / DAYS_IN[10])
     return {
-      type: t.type, count: t.count, runH: Math.round(320 + r() * 220), kwh, kwhPerHour: r2(kwh / (320 + r() * 220) / t.count),
-      throughput: r2(throughput), perTon: r2(perTon), gb: t.gb, gap: r2((perTon - t.gb) / t.gb * 100), tce: r2(kwh * TCE.elec), yoy: r2(-7 + r() * 14)
+      type: t.type, count: t.count, runH, kwh, kwhPerHour: r2(kwh / Math.max(1, runH) / t.count),
+      throughput: r2(throughput), perTon, gb: t.gb, gap: r2((perTon - t.gb) / t.gb * 100), tce: r2(kwh * TCE.elec), yoy: r2(-7 + r() * 14)
     }
   })
 }
 function lossReport (ptype) {
   const r = rng(8080)
-  const div = ptype === 'year' ? 1 : ptype === 'month' ? 1 : DAYS_IN[10]
+  const total = periodValue(ANNUAL.elec, 'elec', ptype).value
+  const weights = ROOMS.map(() => 0.6 + r() * 0.8)
+  const tw = sum(weights)
   return ROOMS.map((room, i) => {
-    const inbound = 1600000 * (0.6 + r() * 0.8) / div
+    const inbound = total * weights[i] / tw
     const rate = 1.4 + r() * 3.4
     const loss = inbound * rate / 100
     return { room, inbound: r2(inbound), outbound: r2(inbound - loss), loss: r2(loss), rate: r2(rate), target: 3.0, prevRate: r2(rate * (0.9 + r() * 0.2)), status: rate > 3 ? '超限' : '正常' }
@@ -507,21 +598,23 @@ function targetsOfMonth (mk) {
 }
 function greenReport (ptype) {
   const r = rng(2121)
-  const div = ptype === 'year' ? 1 : ptype === 'month' ? 1 : DAYS_IN[10]
   const keys = Object.keys(GREEN)
-  const base = keys.map((k) => GREEN[k].year / div)
   const factor = factorOf('电网电力（全国平均）').factor
-  const rows = keys.map((k, i) => {
-    const gen = base[i] * (0.9 + r() * 0.2)
+  const rows = keys.map((k) => {
+    const period = periodValue(GREEN[k].year, k, ptype)
+    const gen = period.value
     const discharge = k === 'storage' ? gen * 0.92 : gen
+    const hours = period.value / Math.max(0.01, GREEN[k].power * 1000)
+    const offsets = k === 'pv' || k === 'wind'
     return {
       key: k, name: GREEN[k].name, cap: GREEN[k].cap, capUnit: GREEN[k].capUnit, count: GREEN[k].count,
-      gen: r2(gen), discharge: r2(discharge), hours: k === 'storage' ? 0 : Math.round(900 + r() * 600),
-      carbon: r2(discharge / 1000 * Math.abs(factor)), tce: r2(discharge * TCE.elec),
-      prev: r2(gen * (0.8 + r() * 0.3)), yoy: r2(4 + r() * 20)
+      gen: r2(gen), discharge: r2(discharge), hours: k === 'storage' ? 0 : Math.round(hours),
+      carbon: offsets ? r2(discharge / 1000 * Math.abs(factor)) : 0,
+      carbonBasis: offsets ? '按电网排放因子折算' : k === 'storage' ? '储能不重复折算减排' : '作为用能设施单列，不折算绿电减排',
+      tce: r2(discharge * TCE.elec), prev: r2(period.prev), yoy: r2(period.yoy)
     }
   })
-  const months = keys.map((k, i) => MONTH_LABELS.map((_, m) => r2(GREEN[k].year * MONTH_W[m] * (0.9 + r() * 0.2) / 10000)))
+  const months = keys.map((k) => MONTH_LABELS.map((_, m) => r2(monthly(GREEN[k].year, k, false)[m] / 10000)))
   return { rows, months, keys: keys.map((k) => ({ key: k, name: GREEN[k].name })), total: r2(sum(rows.map((x) => x.gen))), carbon: r2(sum(rows.map((x) => x.carbon))) }
 }
 
@@ -544,6 +637,9 @@ const USERS = [
   { id: 6, uname: 'bz01', name: '马小东', org: '门机一班', roles: ['班组长'], status: '启用', last: '2026-11-28 19:22', phone: '133****5561' },
   { id: 7, uname: 'view', name: '审计查看', org: '技术信息部', roles: ['只读用户'], status: '停用', last: '2026-10-12 10:00', phone: '130****7788' }
 ]
+const permissionOrgs = () => store.get('permission_orgs', ORG)
+const permissionRoles = () => store.get('permission_roles', ROLES)
+const permissionUsers = () => store.get('permission_users', USERS)
 
 // ---------------------------------------------------------------- 碳效码
 function carbonCodes () {
@@ -560,55 +656,81 @@ const H = {
     const v = energyOf(p.ptype || 'month')
     const parts = carbonBreakdown(v)
     const total = sum(parts.map((x) => x.value))
-    const s = periodSeries(ANNUAL.elec, 'elec', p.ptype || 'month')
+    const ptype = p.ptype || 'month'
+    const s = carbonSeries(ptype)
     const factor = factorOf('电网电力（全国平均）').factor
-    const greenKwh = sum(Object.keys(GREEN).map((k) => periodValue(GREEN[k].year, k, p.ptype || 'month').value))
+    const greenKwh = sum(['pv', 'wind'].map((k) => periodValue(GREEN[k].year, k, ptype).value))
     const byCompany = COMPANIES.map((c, i) => ({ name: c, value: r2(total * COMPANY_W[i]), ratio: r2(COMPANY_W[i] * 100) }))
+    const valueOf = (key) => (parts.find((x) => x.key === key) || { value: 0 }).value
+    const throughput = throughputOfPeriod(ptype)
+    const prevTotal = sum(carbonBreakdown(previousEnergyOf(ptype)).map((x) => x.value))
     return {
-      ptype: p.ptype || 'month', label: periodValue(ANNUAL.elec, 'elec', p.ptype || 'month').label,
-      total: r2(total), prev: r2(total * 1.03), yoy: -2.9,
-      scope: { s1: r2(total * 0.965), s2: r2(total * 0.03), s3: r2(total * 0.005) },
+      ptype, label: periodValue(ANNUAL.elec, 'elec', ptype).label,
+      total: r2(total), prev: r2(prevTotal), yoy: r2((total - prevTotal) / Math.max(0.01, prevTotal) * 100),
+      scope: { s1: r2(valueOf('oil') + valueOf('gas')), s2: r2(valueOf('elec') + valueOf('water')) },
       greenKwh: Math.round(greenKwh), greenCarbon: r2(greenKwh / 1000 * Math.abs(factor)), greenRate: r2(greenKwh / (v.elec + greenKwh) * 100),
-      intensity: r2(total / THROUGHPUT * 10000),
+      throughput: r2(throughput), intensity: r2(total / Math.max(1, throughput) * 10000),
       parts: parts.map((x) => Object.assign({}, x, { value: r2(x.value), ratio: r2(x.value / total * 100) })),
       series: s, byCompany
     }
   },
-  'upgrade/carbon_factors': () => ({ list: CARBON_FACTORS.slice(), categories: CARBON_FACTORS.map((f) => f.category).filter((c, i, a) => a.indexOf(c) === i) }),
+  'upgrade/carbon_factors': () => ({ list: CARBON_FACTORS.slice(), categories: CARBON_FACTORS.map((f) => f.category).filter((c, i, a) => a.indexOf(c) === i), history: store.get('carbon_factor_history', {}) }),
   'upgrade/carbon_factor_save': (p) => {
     const f = CARBON_FACTORS.find((x) => x.id === Number(p.id))
+    const value = Number(p.factor)
     if (!f) return { status: 400, code: 400, msg: '因子不存在', data: null }
-    f.factor = Number(p.factor); f.updated = '2026-11-30'
-    return { list: CARBON_FACTORS.slice(), saved: f }
+    if (!Number.isFinite(value)) return { status: 400, code: 400, msg: '请输入有效因子值', data: null }
+    const history = store.get('carbon_factor_history', {})
+    const entries = (history[f.id] || []).slice()
+    entries.unshift({ time: formatTime(now()), from: String(f.factor), to: String(value), by: 'admin' })
+    history[f.id] = entries
+    f.factor = value; f.updated = '2026-11-30'
+    store.set('carbon_factors', CARBON_FACTORS)
+    store.set('carbon_factor_history', history)
+    return { list: CARBON_FACTORS.slice(), saved: f, history }
   },
-  'upgrade/carbon_factor_reset': () => { return { list: CARBON_FACTORS.slice() } },
+  'upgrade/carbon_factor_reset': () => {
+    CARBON_FACTORS = DEFAULT_CARBON_FACTORS.map((f) => Object.assign({}, f))
+    store.set('carbon_factors', CARBON_FACTORS)
+    store.set('carbon_factor_history', {})
+    return { list: CARBON_FACTORS.slice(), history: {} }
+  },
   'upgrade/carbon_factor_add': (p) => {
     const id = Math.max.apply(null, CARBON_FACTORS.map((x) => x.id)) + 1
     const f = { id, category: p.category || '其他', name: p.name || '新因子', activity: p.activity || '消耗量', unit: p.unit || 't', factor: Number(p.factor) || 0, source: p.source || '手动录入', updated: '2026-11-30', builtin: false }
     CARBON_FACTORS.push(f)
-    return { list: CARBON_FACTORS.slice(), saved: f }
+    const history = store.get('carbon_factor_history', {})
+    history[id] = [{ time: formatTime(now()), from: '—', to: String(f.factor), by: 'admin' }]
+    store.set('carbon_factors', CARBON_FACTORS)
+    store.set('carbon_factor_history', history)
+    return { list: CARBON_FACTORS.slice(), saved: f, history }
   },
   'upgrade/carbon_decompose': (p) => {
     const dim = p.dim || 'company'
-    const summary = H['upgrade/carbon_summary'](Object.assign({}, p, { ptype: p.ptype || 'month' }))
-    const r = rng(dim.length * 71)
+    const ptype = p.ptype || 'month'
+    const summary = H['upgrade/carbon_summary']({ ptype })
     let rows
+    let totalLabel = '本期碳排放合计'
     if (dim === 'time') {
-      const s = periodSeries(ANNUAL.elec, 'elec', p.ptype || 'year')
-      const factor = factorOf('电网电力（全国平均）').factor / 1000 * 1.06
-      rows = s.x.map((x, i) => ({ name: x, value: r2(s.cur[i] * factor), prev: r2(s.prev[i] * factor) }))
+      rows = summary.series.x.map((x, i) => ({ name: x, value: summary.series.cur[i], prev: summary.series.prev[i] }))
     } else if (dim === 'company') {
       rows = summary.byCompany
-    } else if (dim === 'device') {
-      const dv = devices().reduce((acc, d) => { acc[d.type] = (acc[d.type] || 0) + d.dayKwh * 30; return acc }, {})
-      const tt = sum(Object.keys(dv).map((k) => dv[k]))
-      rows = Object.keys(dv).map((k) => ({ name: k, value: r2(dv[k] / 1000 * factorOf('电网电力（全国平均）').factor), ratio: r2(dv[k] / tt * 100) }))
     } else {
-      const bv = devices().reduce((acc, d) => { if (d.berth !== '堆场') acc[d.berth] = (acc[d.berth] || 0) + d.dayKwh * 30; return acc }, {})
-      const tt = sum(Object.keys(bv).map((k) => bv[k]))
-      rows = Object.keys(bv).sort().map((k) => ({ name: k, value: r2(bv[k] / 1000 * factorOf('电网电力（全国平均）').factor), ratio: r2(bv[k] / tt * 100) }))
+      // 设备与泊位只拆分其用电产生的碳排放，不与全能源总量混用
+      const days = ptype === 'day' ? 1 : ptype === 'year' ? sum(DAYS_IN) : DAYS_IN[10]
+      const source = devices().reduce((acc, d) => {
+        if (dim === 'device' || d.berth !== '堆场') {
+          const key = dim === 'device' ? d.type : d.berth
+          acc[key] = (acc[key] || 0) + d.dayKwh * days
+        }
+        return acc
+      }, {})
+      const tt = sum(Object.keys(source).map((k) => source[k]))
+      const ef = factorOf('电网电力（全国平均）').factor
+      rows = Object.keys(source).sort().map((k) => ({ name: k, value: r2(source[k] / 1000 * ef), ratio: r2(source[k] / tt * 100) }))
+      totalLabel = dim === 'device' ? '重点设备用电碳排放' : '泊位设备用电碳排放'
     }
-    return { dim, ptype: p.ptype || 'month', rows, total: r2(sum(rows.map((x) => x.value))) }
+    return { dim, ptype, rows, totalLabel, total: r2(sum(rows.map((x) => x.value))) }
   },
   'upgrade/meters': (p) => {
     const list = meters().slice()
@@ -634,24 +756,44 @@ const H = {
     const page = Number((p && p.page) || 1); const size = Number((p && p.size) || 20)
     return {
       list: filtered.slice((page - 1) * size, page * size), total: filtered.length, page, size,
-      summary: { total: list.length, online, offline: list.filter((m) => m.status === '离线').length, fault: list.filter((m) => m.status === '故障').length, integ: r2(online / list.length * 100), syncTime: '2026-11-30 15:58:12', syncCount: list.length, syncFail: 3 },
+      summary: { total: list.length, elec: list.filter((m) => m.type === '电').length, water: list.filter((m) => m.type === '水').length, online, offline: list.filter((m) => m.status === '离线').length, fault: list.filter((m) => m.status === '故障').length, integ: r2(online / list.length * 100), syncTime: '2026-11-30 15:58:12', syncCount: list.length, syncFail: 3 },
       substations, byCompany, sync: { source: '唐港股份数据中台', last: '2026-11-30 15:58:12', cycle: '5 分钟', success: list.length - 3, fail: 3, fields: ['表名称', '表底数', '所属单位', '泊位', '通讯状态'] }
     }
   },
-  'upgrade/meter_orders': () => {
-    const list = meterWorkorders()
-    const byCompany = COMPANIES.map((c) => {
-      const ms = meters().filter((m) => m.company === c)
-      const on = ms.filter((m) => m.status === '在线').length
-      return { name: c, total: ms.length, intact: on, rate: r2(on / Math.max(1, ms.length) * 100), alarms: list.filter((o) => o.company === c).length, avgHours: r2(list.filter((o) => o.company === c && o.hours).reduce((a, o) => a + o.hours, 0) / Math.max(1, list.filter((o) => o.company === c && o.hours).length)) }
+  'upgrade/meter_orders': () => meterOrdersData(),
+  'upgrade/meter_order_add': (p) => {
+    const meter = meters().find((m) => m.name === p.meter)
+    if (!meter) return { status: 400, code: 400, msg: '请选择有效水电表', data: null }
+    const list = meterWorkorders().slice()
+    const id = Math.max.apply(null, list.map((o) => Number(o.id) || 0)) + 1
+    const alarm = METER_ALARM_TYPES.indexOf(p.alarm) > -1 ? p.alarm : '通讯中断'
+    list.unshift({
+      id, order: 'GD202611' + String(120 + id), meter: meter.name, code: meter.code, type: meter.type, company: meter.company, sub: meter.sub,
+      alarm, level: alarm === '表计故障' ? '高' : (alarm === '通讯中断' ? '中' : '低'), time: formatTime(now()), fixTime: '', hours: null,
+      status: '待处理', owner: p.owner || '待分配', flow: '已派单', remark: p.remark || ''
     })
-    const done = list.filter((o) => o.hours)
-    return { list, byCompany, summary: { intact: r2(meters().filter((m) => m.status === '在线').length / meters().length * 100), month: list.length, done: list.filter((o) => o.status === '已完成').length, doing: list.filter((o) => o.status !== '已完成').length, avgHours: r2(sum(done.map((o) => o.hours)) / Math.max(1, done.length)), byType: METER_ALARM_TYPES.map((t) => ({ name: t, value: list.filter((o) => o.alarm === t).length })) } }
+    store.set('meter_workorders', list)
+    return meterOrdersData()
+  },
+  'upgrade/meter_order_update': (p) => {
+    const list = meterWorkorders().slice()
+    const order = list.find((o) => String(o.id) === String(p.id))
+    if (!order) return { status: 400, code: 400, msg: '工单不存在', data: null }
+    if (order.status === '待处理') {
+      order.status = '处理中'; order.flow = '派单 → 处理中'
+    } else if (order.status === '处理中') {
+      const start = new Date(String(order.time).replace(' ', 'T')).getTime()
+      const end = new Date(Math.max(now().getTime(), start + 3600000))
+      order.status = '已完成'; order.flow = '派单 → 处理 → 验收'; order.fixTime = formatTime(end); order.hours = r2((end.getTime() - start) / 3600000)
+    }
+    store.set('meter_workorders', list)
+    return meterOrdersData()
   },
   'upgrade/gate_cranes': () => {
-    const before = 2140 + 1876 + 1622 + 1204
-    const after = before + 980
-    return { list: GATE_CRANES, shared: GATE_CRANES[0].oldMeter, before, after, delta: after - before, summary: { installed: GATE_CRANES.filter((g) => g.install === '已完成').length, running: GATE_CRANES.filter((g) => g.commission === '已投运').length, online: GATE_CRANES.filter((g) => g.status === '在线').length } }
+    const installed = GATE_CRANES.filter((g) => g.install === '已完成').length
+    const running = GATE_CRANES.filter((g) => g.commission === '已投运').length
+    const online = GATE_CRANES.filter((g) => g.status === '在线').length
+    return { list: GATE_CRANES, shared: GATE_CRANES[0].oldMeter, summary: { installed, running, online, installRate: r2(installed / GATE_CRANES.length * 100), runningRate: r2(running / GATE_CRANES.length * 100), onlineRate: r2(online / GATE_CRANES.length * 100) } }
   },
   'upgrade/push_devices': (p) => {
     const list = devices().slice()
@@ -665,7 +807,14 @@ const H = {
       byType: DEVICE_TYPES.map((t) => ({ name: t.type, value: t.count, online: list.filter((d) => d.type === t.type && d.status === '在线').length }))
     }
   },
-  'upgrade/push_logs': () => ({ list: pushLogs(), summary: { today: 96, success: 93, fail: 3, avgCost: '312 ms', retry: 3 } }),
+  'upgrade/push_logs': () => pushLogData(),
+  'upgrade/push_log_manual': () => {
+    const manual = store.get('push_manual_logs', []).slice()
+    const stamp = formatTime(now())
+    manual.unshift({ id: Date.now(), batch: 'PS202611301600-' + String(manual.length + 1).padStart(2, '0'), time: stamp, target: '河港集团数据中台', total: 228, success: 228, fail: 0, cost: '296 ms', status: '成功' })
+    store.set('push_manual_logs', manual)
+    return pushLogData()
+  },
   'upgrade/energy_analysis': (p) => {
     const dim = p.dim || 'company'
     const ptype = p.ptype || 'month'
@@ -674,9 +823,19 @@ const H = {
     const s = periodSeries(ANNUAL.elec, 'elec', ptype)
     return { dim, ptype, rows, series: s, summary: { elec: r2(total.elec), tce: r2(total.tce), target: r2(total.target), throughput: r2(total.throughput), perTon: r2(total.elec * 10000 / Math.max(1, total.throughput)), rate: r2(total.elec / Math.max(1, total.target) * 100), yoy: r2(-4.2), mom: r2(1.8) } }
   },
-  'upgrade/energy_warnings': () => {
-    const list = warnings()
-    return { list, summary: { total: list.length, over: list.filter((w) => w.status === '超限').length, near: list.filter((w) => w.status === '接近预警').length, normal: list.filter((w) => w.status === '正常').length }, byLevel: ['分公司', '泊位', '部门', '班组', '设备'].map((l) => ({ name: l, value: list.filter((w) => w.level === l && w.status !== '正常').length })) }
+  'upgrade/energy_warnings': () => warningData(),
+  'upgrade/energy_warning_config': (p) => {
+    const item = warnings().find((w) => w.level === p.level && w.name === p.name)
+    const limit = Number(p.limit)
+    if (!item || !Number.isFinite(limit) || limit <= 0) return { status: 400, code: 400, msg: '请选择有效对象并填写大于 0 的预警值', data: null }
+    store.patch('warning_limits', { [item.id]: limit })
+    return warningData()
+  },
+  'upgrade/energy_warning_ack': (p) => {
+    const item = warnings().find((w) => w.id === p.id)
+    if (!item) return { status: 400, code: 400, msg: '预警对象不存在', data: null }
+    store.patch('warning_acks', { [item.id]: { time: formatTime(now()), by: 'admin' } })
+    return warningData()
   },
   'upgrade/assessments': () => {
     const rows = assessments()
@@ -685,55 +844,68 @@ const H = {
   'upgrade/idle': () => ({ rows: idleAnalysis(), summary: { idleKwh: sum(idleAnalysis().map((d) => d.idleKwh)), idleRatio: r2(sum(idleAnalysis().map((d) => d.idleKwh)) / sum(idleAnalysis().map((d) => d.kwh)) * 100), saveKwh: sum(idleAnalysis().map((d) => d.saveKwh)), saveTce: r2(sum(idleAnalysis().map((d) => d.saveKwh)) * TCE.elec), top: idleAnalysis().slice().sort((a, b) => b.idleEnergyRatio - a.idleEnergyRatio)[0].type } }),
   'upgrade/diagnoses': () => {
     const list = diagnoses()
-    return { list, summary: { total: list.length, high: list.filter((d) => d.level === '高').length, mid: list.filter((d) => d.level === '中').length, dev: list.filter((d) => d.kind === '能耗偏离基准').length, perTon: list.filter((d) => d.kind === '单吨能耗预警').length }, byType: DEVICE_TYPES.map((t) => ({ name: t.type, value: list.filter((d) => d.type === t.type).length })) }
+    return { list, summary: { total: list.length, high: list.filter((d) => d.level === '高').length, mid: list.filter((d) => d.level === '中').length, dev: list.filter((d) => d.kind === '能耗偏离基准').length, perTon: list.filter((d) => d.kind === '单位吞吐量能耗预警').length }, byType: DEVICE_TYPES.map((t) => ({ name: t.type, value: list.filter((d) => d.type === t.type).length })) }
   },
   'upgrade/saving_report': (p) => savingReport(p.cycle || 'month'),
   'upgrade/company_report': (p) => ({ list: companyReport(p.ptype || 'month'), ptype: p.ptype || 'month' }),
   'upgrade/unit_report': (p) => {
     const ptype = p.ptype || 'month'
     const type = ['elec', 'water', 'gas', 'oil'].indexOf(p.type) > -1 ? p.type : 'elec'
-    const base = energyOf(ptype)
-    const cur0 = type === 'oil' ? base.diesel + base.gasoline : base[type]
-    const r = rng(cur0 % 977 + type.length)
-    const wts = COMPANY_W.map((w) => w * (0.96 + r() * 0.08)); const tw = sum(wts)
-    const tceK = { elec: TCE.elec, water: TCE.water, gas: TCE.gas, oil: 1.3 * TCE.diesel }
     const rows = COMPANIES.map((c, i) => {
-      const cur = cur0 * wts[i] / tw; const prev = cur * (0.9 + r() * 0.2)
-      return { company: c, cur: r2(cur), prev: r2(prev), yoy: r2((cur - prev) / prev * 100), ratio: r2(wts[i] / tw * 100), tce: r2(cur * tceK[type]) }
+      const v = energyOf(ptype, COMPANY_W[i]); const pv = previousEnergyOf(ptype, COMPANY_W[i])
+      const cur = type === 'oil' ? v.diesel + v.gasoline : v[type]
+      const prev = type === 'oil' ? pv.diesel + pv.gasoline : pv[type]
+      const tce = type === 'oil' ? v.diesel * TCE.diesel + v.gasoline * TCE.gasoline : cur * TCE[type]
+      return { company: c, cur: r2(cur), prev: r2(prev), yoy: r2((cur - prev) / Math.max(0.01, prev) * 100), ratio: r2(COMPANY_W[i] * 100), tce: r2(tce) }
     })
-    const prev0 = sum(rows.map((x) => x.prev))
-    return { ptype, type, rows, total: { cur: r2(sum(rows.map((x) => x.cur))), prev: r2(prev0), yoy: r2((sum(rows.map((x) => x.cur)) - prev0) / prev0 * 100), tce: r2(sum(rows.map((x) => x.tce))) } }
+    const cur0 = sum(rows.map((x) => x.cur)); const prev0 = sum(rows.map((x) => x.prev))
+    return { ptype, type, rows, total: { cur: r2(cur0), prev: r2(prev0), yoy: r2((cur0 - prev0) / Math.max(0.01, prev0) * 100), tce: r2(sum(rows.map((x) => x.tce))) } }
   },
   'upgrade/rank': (p) => {
-    const r = rng(3131)
-    const list = DEVICE_TYPES.map((t) => {
-      const perTon = r2(t.perTon * (0.95 + r() * 0.1))
-      const gap = r2((perTon - t.gb) / t.gb * 100)
-      return { type: t.type, count: t.count, perTon, gb: t.gb, gap, level: gap < -10 ? '优于国标' : gap <= 0 ? '达标' : '超标', tce: r2(t.perTon * 420 * t.count * 30 * TCE.elec) }
-    }).sort((a, b) => a.perTon - b.perTon).map((x, i) => Object.assign({ rank: i + 1 }, x))
-    return { ptype: p.ptype || 'year', list, avgGap: r2(sum(list.map((x) => x.gap)) / list.length), ok: list.filter((x) => x.gap <= 0).length, over: list.filter((x) => x.gap > 0).length }
+    const ptype = p.ptype || 'year'
+    const list = deviceReport(ptype).map((d) => ({
+      type: d.type, count: d.count, perTon: d.perTon, gb: d.gb, gap: d.gap,
+      level: d.gap < -10 ? '优于国标' : d.gap <= 0 ? '达标' : '超标', tce: d.tce
+    })).sort((a, b) => a.perTon - b.perTon).map((x, i) => Object.assign({ rank: i + 1 }, x))
+    return { ptype, list, avgGap: r2(sum(list.map((x) => x.gap)) / list.length), ok: list.filter((x) => x.gap <= 0).length, over: list.filter((x) => x.gap > 0).length }
   },
   'upgrade/energy_assess': (p) => {
     const kind = ['company', 'dept', 'team'].indexOf(p.kind) > -1 ? p.kind : 'company'
     const ptype = p.ptype || 'month'
+    const type = ['elec', 'water', 'oil'].indexOf(p.type) > -1 ? p.type : 'elec'
     const mk = monthKey(p)
     const m = monthIdx(mk)
-    const targets = targetsOfMonth(mk)
-    const scale = ptype === 'year' ? 1 / 0.084 : ptype === 'day' ? 1 / 30 : 1
+    const monthTargets = targetsOfMonth(mk)
+    // 年目标汇总 12 个月；日目标与日均实际使用相同天数，杜绝跨周期比较
+    const targets = ptype === 'year' ? COMPANIES.map((c) => {
+      const row = { company: c, source: monthTargets.find((t) => t.company === c).source }
+      ;['elec', 'water', 'oil'].forEach((key) => { row[key] = sum(MONTH_W.map((_, i) => targetsOfMonth('2026-' + String(i + 1).padStart(2, '0')).find((t) => t.company === c)[key])) })
+      return row
+    }) : monthTargets
+    const scale = ptype === 'day' ? 1 / DAYS_IN[m] : 1
+    const current = (key) => ptype === 'year' ? periodValue(ANNUAL[key], key, 'year').value : monthly(ANNUAL[key], key, false)[m] * scale
+    const actualTotal = type === 'elec' ? current('elec') / 10000 : type === 'water' ? current('water') : (current('diesel') * 0.84 + current('gasoline') * 0.73) / 1000
     const r = rng(kind.length * 71 + m)
     let rows
     if (kind === 'company') {
-      rows = targets.map((t, ci) => ({ name: t.company, target: t.elec, actual: r2(ANNUAL.elec * MONTH_W[m] * (COMPANY_W[ci] + 0.02) / 1.12 * scale * (0.9 + rng(ci * 23 + m * 3)() * 0.2) / 10000), source: t.source }))
+      rows = targets.map((t, ci) => ({
+        name: t.company,
+        target: r2(t[type] * scale),
+        actual: r2(actualTotal * (COMPANY_W[ci] + 0.02) / 1.12 * (0.9 + rng(ci * 23 + m * 3)() * 0.2)),
+        source: t.source
+      }))
     } else {
       const names = kind === 'dept' ? DEPARTMENTS : TEAMS
       const wts = names.map(() => 0.5 + r()); const tw = sum(wts)
-      rows = names.map((nm, i) => ({ name: nm, target: r2(sum(targets.map((t) => t.elec)) * 0.28 * wts[i] / tw * scale), actual: r2(sum(targets.map((t) => t.elec)) * 0.28 * wts[i] / tw * scale * (0.86 + r() * 0.3)), source: '自动对接' }))
+      const targetTotal = sum(targets.map((t) => t[type])) * scale * 0.28
+      rows = names.map((nm, i) => ({ name: nm, target: r2(targetTotal * wts[i] / tw), actual: r2(targetTotal * wts[i] / tw * (0.86 + r() * 0.3)), source: '自动对接' }))
     }
     rows.forEach((x) => {
       x.rate = r2(x.actual / Math.max(0.01, x.target) * 100); x.status = x.rate <= 100 ? '达标' : '超标'; x.yoy = r2(-8 + rng(x.name.length * 13 + m)() * 16)
     })
     const t = sum(rows.map((x) => x.target)); const a = sum(rows.map((x) => x.actual))
-    return { kind, ptype, month: mk, rows, summary: { target: r2(t), actual: r2(a), rate: r2(a / Math.max(0.01, t) * 100), over: rows.filter((x) => x.status === '超标').length, ok: rows.filter((x) => x.status === '达标').length } }
+    const unit = type === 'elec' ? '万kWh' : 't'
+    return { kind, ptype, type, unit, month: mk, rows, summary: { target: r2(t), actual: r2(a), rate: r2(a / Math.max(0.01, t) * 100), over: rows.filter((x) => x.status === '超标').length, ok: rows.filter((x) => x.status === '达标').length } }
   },
   'upgrade/collect': (p) => {
     const type = ['elec', 'water', 'oil', 'gas'].indexOf(p.type) > -1 ? p.type : 'elec'
@@ -755,7 +927,9 @@ const H = {
       list = names.map((nm, i) => ({ id: i + 1, code: (type === 'oil' ? 'OIL' : 'GAS') + (3010 + i), name: nm, company: COMPANIES[i % COMPANIES.length], sub: type === 'oil' ? '自备油库' : '燃气总表', reading: r2((type === 'oil' ? 0.05 : 20) + r() * (type === 'oil' ? 0.25 : 70)), unit: meta.loadUnit, status: r() < 0.9 ? '在线' : '离线', time: '2026-11-30 15:58:12' }))
     }
     const online = list.filter((x) => x.status === '在线').length
-    return { type, name: meta.name, hours, list, summary: { load: hours[15], loadUnit: meta.loadUnit, today: meta.today, todayUnit: meta.todayUnit, peak: meta.peak, peakTime: type === 'elec' ? '14:30' : '10:00', online, total: list.length, rate: r2(online / list.length * 100), time: '2026-11-30 15:58:12', cycle: '5 分钟' } }
+    const peak = Math.max.apply(null, hours); const peakTime = hours.indexOf(peak) + ':00'
+    const today = type === 'elec' ? r2(sum(hours) / 10) : type === 'oil' ? r2(sum(hours) * 60) : r2(sum(hours))
+    return { type, name: meta.name, hours, list, summary: { load: hours[15], loadUnit: meta.loadUnit, today, todayUnit: meta.todayUnit, peak, peakTime, online, total: list.length, rate: r2(online / list.length * 100), time: '2026-11-30 15:58:12', cycle: '5 分钟' } }
   },
   'upgrade/green_monitor': () => {
     const r = rng(2468)
@@ -764,10 +938,10 @@ const H = {
     const rows = keys.map((k, i) => {
       const cap = GREEN[k].cap; const capUnit = GREEN[k].capUnit
       const ratio = k === 'pv' ? 0.62 : k === 'wind' ? 0.48 : k === 'storage' ? 0.35 : k === 'shore' ? 0.4 : 0.2
-      return { key: k, name: GREEN[k].name, cap, capUnit, output: r2(cap * ratio * (k === 'pv' || k === 'wind' ? 1000 : 1) * (0.96 + r() * 0.08)), outputUnit: 'kW', today: g.rows[i].gen, total: GREEN[k].year, carbon: g.rows[i].carbon, status: '运行中' }
+      return { key: k, name: GREEN[k].name, cap, capUnit, output: r2(GREEN[k].power * ratio * 1000 * (0.96 + r() * 0.08)), outputUnit: 'kW', today: g.rows[i].gen, total: GREEN[k].year, carbon: g.rows[i].carbon, carbonBasis: g.rows[i].carbonBasis, status: '运行中' }
     })
     const hours = []; for (let h = 0; h < 24; h++) hours.push(h)
-    const curve = keys.map((k) => ({ key: k, name: GREEN[k].name, data: hours.map((h) => r2(k === 'pv' ? Math.max(0, Math.sin((h - 6) / 13 * Math.PI)) * GREEN.pv.cap * 1000 * (0.92 + r() * 0.16) : k === 'wind' ? GREEN.wind.cap * 1000 * (0.3 + 0.25 * Math.sin(h / 24 * Math.PI * 2 + 1)) * (0.9 + r() * 0.2) : k === 'storage' ? (h >= 8 && h <= 20 ? GREEN.storage.cap * 1000 * 0.3 : -GREEN.storage.cap * 1000 * 0.15) * (0.9 + r() * 0.2) : k === 'shore' ? GREEN.shore.cap * 1000 * 0.3 * (0.8 + r() * 0.4) : GREEN.charger.cap * 1000 * (h >= 7 && h <= 19 ? 0.2 : 0.08) * (0.8 + r() * 0.4))) }))
+    const curve = keys.map((k) => ({ key: k, name: GREEN[k].name, data: hours.map((h) => r2(k === 'pv' ? Math.max(0, Math.sin((h - 6) / 13 * Math.PI)) * GREEN.pv.cap * 1000 * (0.92 + r() * 0.16) : k === 'wind' ? GREEN.wind.cap * 1000 * (0.3 + 0.25 * Math.sin(h / 24 * Math.PI * 2 + 1)) * (0.9 + r() * 0.2) : k === 'storage' ? (h >= 8 && h <= 20 ? GREEN.storage.power * 1000 * 0.3 : -GREEN.storage.power * 1000 * 0.15) * (0.9 + r() * 0.2) : k === 'shore' ? GREEN.shore.cap * 1000 * 0.3 * (0.8 + r() * 0.4) : GREEN.charger.cap * 1000 * (h >= 7 && h <= 19 ? 0.2 : 0.08) * (0.8 + r() * 0.4))) }))
     return { rows, hours, curve, summary: { output: r2(sum(rows.map((x) => x.output))), today: r2(sum(g.rows.map((x) => x.gen))), carbon: r2(sum(g.rows.map((x) => x.carbon))), ratio: r2(sum(rows.map((x) => x.output)) / 18000 * 100), time: '2026-11-30 15:58:12' } }
   },
   'upgrade/handling_report': (p) => handlingReport(p),
@@ -813,12 +987,18 @@ const H = {
     store.set('schedule', all)
     return H['upgrade/team/schedule'](p)
   },
-  'upgrade/device_report': () => ({ list: deviceReport() }),
+  'upgrade/device_report': (p) => ({ list: deviceReport(p.ptype || 'month'), ptype: p.ptype || 'month' }),
   'upgrade/loss_report': (p) => ({ list: lossReport(p.ptype || 'month'), ptype: p.ptype || 'month' }),
   'upgrade/green_report': (p) => Object.assign(greenReport(p.ptype || 'month'), { ptype: p.ptype || 'month' }),
-  'upgrade/org_tree': () => ({ list: ORG }),
-  'upgrade/roles': () => ({ list: ROLES }),
-  'upgrade/users': () => ({ list: USERS }),
+  'upgrade/org_tree': () => ({ list: permissionOrgs() }),
+  'upgrade/roles': () => ({ list: permissionRoles() }),
+  'upgrade/users': () => ({ list: permissionUsers() }),
+  'upgrade/permission_save': (p) => {
+    const keys = { orgs: 'permission_orgs', roles: 'permission_roles', users: 'permission_users' }
+    if (!keys[p.kind] || !Array.isArray(p.list)) return { status: 400, code: 400, msg: '权限数据格式不正确', data: null }
+    store.set(keys[p.kind], p.list)
+    return { list: p.list }
+  },
   'upgrade/carbon_codes': () => ({ list: carbonCodes() }),
   /** 首页驾驶舱：水电气油日 / 月 / 年用量及占比 + 碳排放 / 绿电 */
   'upgrade/home_energy': (p) => {

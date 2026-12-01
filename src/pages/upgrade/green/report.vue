@@ -1,7 +1,7 @@
 <template>
   <div class="up-page">
     <div class="up-toolbar">
-      <div class="up-desc">光伏、风电、岸电、充电桩、储能等绿色能源使用量（日 / 月 / 年）及减排折算。</div>
+      <div class="up-desc">光伏、风电、岸电、充电桩、储能的电量（日 / 月 / 年）；光伏、风电折算减排，其余设施不重复计算。</div>
       <up-filter v-model="ptype" @change="load"></up-filter>
     </div>
     <el-tabs v-model="tab" type="card" @tab-click="load" style="margin-bottom:12px">
@@ -35,6 +35,7 @@
         <el-table-column prop="hours" label="利用小时（h）" min-width="110"></el-table-column>
         <el-table-column prop="tce" label="折标（tce）" min-width="100"></el-table-column>
         <el-table-column prop="carbon" label="减排（tCO₂）" min-width="120"></el-table-column>
+        <el-table-column prop="carbonBasis" label="减排折算口径" min-width="190"></el-table-column>
         <el-table-column prop="prev" label="同期（kWh）" min-width="120"></el-table-column>
         <el-table-column prop="yoy" label="同比（%）" width="90"></el-table-column>
       </el-table>
