@@ -1,0 +1,2 @@
+webpackJsonp([144],{"5qGH":function(e,t,a){"use strict";Object.defineProperty(t,"__esModule",{value:!0});var n={render:function(){var e=this.$createElement,t=this._self._c||e;return t("div",{staticClass:"estateManagement"},[t("el-row",{staticClass:"img_wrap"},[t("div",{staticClass:"img_box"})])],1)},staticRenderFns:[]},s=n;var i=a("VU/8"),r=function(e){a("p1+z")},c=i({name:"estateManagement",data:function(){return{}}},s,!1,r,"data-v-cb51ead8",null);t.default=c.exports},"p1+z":function(e,t){}});
+//# sourceMappingURL=144.729631597b677c73816a.js.map

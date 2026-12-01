@@ -1,0 +1,2 @@
+webpackJsonp([179],{NGQa:function(e,t){},v7Ky:function(e,t,r){"use strict";Object.defineProperty(t,"__esModule",{value:!0});var n=r("FSsh"),a={name:"electricityReport",components:{reportTemplate:n.a},data:function(){return{electricity:"2"}}},c={render:function(){var e=this.$createElement,t=this._self._c||e;return t("report-template",{attrs:{type:this.electricity}})},staticRenderFns:[]},i=c;var o=r("VU/8"),s=function(e){r("NGQa")},l=o(a,i,!1,s,"data-v-4cb5b920",null);t.default=l.exports}});
+//# sourceMappingURL=179.8702658056191ba1d6c6.js.map

@@ -1,0 +1,2 @@
+webpackJsonp([195],{XGNP:function(e,t){},zmqH:function(e,t,n){"use strict";Object.defineProperty(t,"__esModule",{value:!0});var a=n("U1ZY"),r={name:"waterAnalysis",components:{analysisPage:a.a},data:function(){return{electricity:"2"}}},s={render:function(){var e=this.$createElement,t=this._self._c||e;return t("analysis-page",{attrs:{type:this.electricity}})},staticRenderFns:[]},i=s;var c=n("VU/8"),l=function(e){n("XGNP")},u=c(r,i,!1,l,"data-v-2d2d62e4",null);t.default=u.exports}});
+//# sourceMappingURL=195.9da3f7138c3ff0a2b6ff.js.map
