@@ -1130,15 +1130,152 @@ const H = {
     const ptype = ['day', 'month', 'year'].indexOf(p.ptype) > -1 ? p.ptype : 'year'
     const home = H['upgrade/home_energy']({ ptype })
     const analysis = H['upgrade/energy_analysis']({ ptype, dim: 'company' })
+    const carbon = H['upgrade/carbon_summary']({ ptype })
+    const cumulativeCarbon = H['upgrade/carbon_summary']({ ptype: 'year' })
     const deviceRows = deviceReport(ptype)
     const deviceState = H['upgrade/push_devices']({ page: 1, size: 1 })
     const maintenance = meterOrdersData().summary
-    const warning = warningData().summary
     const green = greenReport(ptype)
+    const greenDay = greenReport('day')
+    const greenMonth = greenReport('month')
+    const greenYear = greenReport('year')
     const monitor = H['upgrade/green_monitor']({})
     const collect = H['upgrade/collect']({ type: 'elec' })
     const greenFactor = Math.abs(factorOf('绿电（光伏/风电）减排折算').factor)
     const generation = MONTH_LABELS.map((_, i) => r2(green.months[0][i] + green.months[1][i]))
+    const prevGeneration = MONTH_LABELS.map((_, i) => r2(green.months[0][i] * PREV_K[i] + green.months[1][i] * PREV_K[i]))
+    const generationYoy = generation.map((v, i) => r2((v - prevGeneration[i]) / Math.max(0.01, prevGeneration[i]) * 100))
+
+    // 各能源趋势统一折算为 tce，保持不同能源可在同一坐标下比较。
+    const totalTceAnnual = toTce(ANNUAL)
+    const energyDefs = [
+      { key: 'total', name: '总体', total: totalTceAnnual, factor: 1 },
+      { key: 'elec', name: '电', total: ANNUAL.elec, factor: TCE.elec },
+      { key: 'water', name: '水', total: ANNUAL.water, factor: TCE.water },
+      { key: 'oil', name: '油', total: ANNUAL.diesel + ANNUAL.gasoline, factor: (TCE.diesel + TCE.gasoline) / 2 },
+      { key: 'gas', name: '气', total: ANNUAL.gas, factor: TCE.gas }
+    ]
+    const energyTrendByType = {}
+    energyDefs.forEach((def) => {
+      const s = periodSeries(def.total, 'screen_' + def.key, ptype)
+      energyTrendByType[def.key] = {
+        name: def.name,
+        x: s.x,
+        cur: s.cur.map((v) => r2(v * def.factor)),
+        prev: s.prev.map((v) => r2(v * def.factor))
+      }
+    })
+
+    const forecastSeries = periodSeries(ANNUAL.elec * 1.035, 'screen_forecast', ptype)
+    const fx = analysis.series.x
+    const split = Math.max(1, Math.floor(fx.length * 0.65))
+    const forecast = {
+      x: fx,
+      unit: '万kWh',
+      split,
+      splitLabel: fx[split],
+      lastLabel: fx[fx.length - 1],
+      actual: analysis.series.cur.map((v, i) => i <= split ? r2(v / 10000) : null),
+      predicted: forecastSeries.cur.map((v, i) => i >= split ? r2(v / 10000) : null)
+    }
+
+    const assessment = [
+      { name: '综合能耗', unit: '万kWh', target: r2(analysis.summary.target), actual: r2(analysis.summary.elec) },
+      { name: '单位吞吐量能耗', unit: 'kWh/TEU', target: r2(analysis.summary.perTon * 1.05), actual: analysis.summary.perTon },
+      { name: '碳排放总量', unit: 'tCO₂', target: r2(carbon.prev * 0.95), actual: carbon.total },
+      { name: '碳排放强度', unit: 'tCO₂/万TEU', target: r2(carbon.intensity * 1.08), actual: carbon.intensity }
+    ]
+
+    const diagnoses = H['upgrade/diagnoses']({}).list
+    let warningDevices = diagnoses
+      .filter((d) => d.perTon > d.threshold)
+      .sort((a, b) => (b.perTon / b.threshold) - (a.perTon / a.threshold))
+      .map((d) => ({
+        id: d.id,
+        device: d.device,
+        type: d.type,
+        company: d.company,
+        kind: d.kind,
+        actual: d.perTon,
+        target: d.threshold,
+        exceed: r2((d.perTon / d.threshold - 1) * 100),
+        level: d.level,
+        cause: d.cause,
+        advice: d.advice,
+        time: d.time
+      }))
+    if (!warningDevices.length) {
+      warningDevices = deviceRows.filter((d) => d.perTon > d.gb).map((d, i) => ({
+        id: 'fallback-' + i,
+        device: d.type + '设备',
+        type: d.type,
+        company: '集团',
+        kind: '单位能耗超指标',
+        actual: d.perTon,
+        target: d.gb,
+        exceed: r2((d.perTon / d.gb - 1) * 100),
+        level: '中',
+        cause: '单位能耗高于指标值',
+        advice: '结合作业量与设备工况复核并安排点检',
+        time: formatTime(now())
+      }))
+    }
+
+    const installedKeys = ['pv', 'wind', 'storage', 'shore', 'charger']
+    const capacityKw = r2(sum(installedKeys.map((k) => GREEN[k].cap)) * 1000)
+    const greenFacilityStats = green.keys.map((item, i) => {
+      const key = item.key
+      const dayRow = greenDay.rows[i] || {}
+      const monthRow = greenMonth.rows[i] || {}
+      const yearRow = greenYear.rows[i] || {}
+      const mon = monitor.rows[i] || {}
+      return {
+        key,
+        name: item.name,
+        yesterday: r2(dayRow.gen || 0),
+        month: r2(monthRow.gen || 0),
+        year: r2(yearRow.gen || 0),
+        cumulative: r2(GREEN[key].year),
+        output: r2(mon.output || 0)
+      }
+    })
+    const pvWindRows = greenYear.rows.filter((r) => r.key === 'pv' || r.key === 'wind')
+    const totalGeneration = r2(sum(pvWindRows.map((r) => r.gen)))
+    const greenOverview = {
+      cleanRate: r2(carbon.greenRate),
+      carbonReduction: cumulativeCarbon.greenCarbon,
+      trees: Math.round(cumulativeCarbon.greenCarbon * 50), // 按每颗树年固碳约 20kg 折算
+      treesUnit: '颗',
+      capacityKw,
+      realtimeKw: monitor.summary.output,
+      totalGeneration,
+      facilities: greenFacilityStats
+    }
+    const greenTrendByType = {}
+    green.keys.forEach((item, i) => {
+      const values = green.months[i]
+      const prev = values.map((v, j) => r2(v * PREV_K[j]))
+      greenTrendByType[item.key] = {
+        name: item.name,
+        months: MONTH_LABELS,
+        generation: values.map((v) => r2(v)),
+        yoy: values.map((v, j) => r2((v - prev[j]) / Math.max(0.01, prev[j]) * 100)),
+        carbon: values.map((v) => r2(v * 10000 / 1000 * greenFactor))
+      }
+    })
+    const greenTrend = {
+      months: MONTH_LABELS,
+      generation,
+      yoy: generationYoy,
+      carbon: generation.map((v) => r2(v * 10000 / 1000 * greenFactor))
+    }
+    const mapAssets = [
+      { label: '装机容量', value: capacityKw, unit: 'kW' },
+      { label: '充电桩', value: GREEN.charger.count, unit: '个' },
+      { label: '光伏占地', value: GREEN.pv.count * 425, unit: 'm²' },
+      { label: '实时功率', value: monitor.summary.output, unit: 'kW' }
+    ]
+
     return {
       ptype,
       updated: formatTime(now()),
@@ -1164,17 +1301,27 @@ const H = {
         online: deviceState.summary.online,
         offline: deviceState.summary.offline,
         onlineRate: r2(deviceState.summary.online / Math.max(1, deviceState.summary.total) * 100),
-        warnings: warning.over + warning.near,
+        warnings: warningDevices.length,
         doing: maintenance.doing,
         byType: deviceState.byType
       },
+      energyMix: home.items,
+      energyTrendByType,
+      assessment,
+      forecast,
+      carbonTrend: carbon.series,
+      warningDevices,
+      mapAssets,
+      greenOverview,
+      greenTrend,
+      greenTrendByType,
       energyTrend: analysis.series,
       green: {
         list: green.rows,
         facilities: monitor.rows,
         months: MONTH_LABELS,
         generation,
-        carbon: generation.map((v) => r2(v * 10000 / 1000 * greenFactor))
+        carbon: greenTrend.carbon
       }
     }
   },

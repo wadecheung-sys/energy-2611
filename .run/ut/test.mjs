@@ -249,4 +249,16 @@ assert.equal(screenDay.summary.tce, H['upgrade/home_energy']({ ptype: 'day' }).t
 assert.equal(screenDay.energyTrend.x.length, 24)
 pass('能源大屏跨页面同源与周期联动')
 
+// 新版驾驶舱：考核卡片、等效植树单位、负面能耗预警与多个超标设备。
+assert.equal(screen.assessment.length, 4)
+assert.equal(screen.greenOverview.treesUnit, '颗')
+assert.equal(screen.mapAssets.length, 4)
+assert.equal(screen.greenOverview.facilities.length, 5)
+assert.ok(screen.forecast.actual.some((v) => v === null))
+assert.ok(screen.greenTrendByType.pv.generation.length === 12)
+assert.ok(screen.warningDevices.length > 1)
+assert.ok(screen.warningDevices.every((w) => w.actual > w.target && w.exceed > 0 && w.advice))
+assert.equal(screen.devices.warnings, screen.warningDevices.length)
+pass('能源大屏视觉字段与超标设备预警')
+
 console.log(`\n${results.length} 项业务检查全部通过`)
