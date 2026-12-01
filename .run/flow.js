@@ -22,7 +22,7 @@ async function main () {
     '--remote-debugging-port=' + port,
     '--host-resolver-rules=MAP *.baidu.com 127.0.0.1:9, MAP ove-idrip.com 127.0.0.1:9, MAP testtsg.ove-idrip.com 127.0.0.1:9, MAP 172.16.175.101 127.0.0.1:9',
     'about:blank'], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, detached: true })
-  setTimeout(() => { try { chrome.kill() } catch (e) { } process.exit(2) }, 150000).unref()
+  setTimeout(() => { try { chrome.kill() } catch (e) { } process.exit(2) }, 240000).unref()
   let t = null
   for (let i = 0; i < 40 && !t; i++) { await sleep(250); try { t = JSON.parse(await get('http://127.0.0.1:' + port + '/json/new?about:blank')) } catch (e) { } }
   const ws = new WebSocket(t.webSocketDebuggerUrl)
@@ -47,13 +47,21 @@ async function main () {
     if (r.result && r.result.exceptionDetails) return { __err: r.result.exceptionDetails.text + ' ' + (r.result.exceptionDetails.exception || {}).description }
     return r.result.result.value
   }
+  const waitFor = async (expression, timeoutMs = 120000) => {
+    const start = Date.now()
+    while (Date.now() - start < timeoutMs) {
+      if (await ev(expression)) return true
+      await sleep(1000)
+    }
+    throw new Error('等待页面就绪超时：' + expression)
+  }
   const shot = async (name) => { const s = await send('Page.captureScreenshot', { format: 'png' }); const f = path.join(HERE, name + '.png'); fs.writeFileSync(f, Buffer.from(s.result.data, 'base64')); return f }
   await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable'); await send('Log.enable')
 
   const log = (k, v) => console.log(k.padEnd(26), typeof v === 'string' ? v : JSON.stringify(v))
 
   // 1. 登录页
-  await send('Page.navigate', { url: BASE + '#/login' }); await sleep(6000)
+  await send('Page.navigate', { url: BASE + '#/login' }); await waitFor(`!!document.querySelector('.login-warp')&&!!document.querySelector('.login-warp').__vue__`)
   const cap = await ev(`(function(){var i=document.querySelector('img.identifybox');return {src:(i&&i.src||'').slice(0,40),w:i&&i.naturalWidth,h:i&&i.naturalHeight,code:(window.__localApi&&window.__localApi.captcha())||''}})()`)
   log('1 captcha image', cap)
   await shot('flow_1_login')
@@ -66,27 +74,26 @@ async function main () {
   log('3 wrong captcha', wrongCap)
   await sleep(1500)
   // 4. 正确登录
-  const ok = await ev(`(function () {
+  await ev(`(function () {
     var vm = document.querySelector('.login-warp').__vue__;
     vm.username = 'admin'; vm.psw = '123456'; vm.yzm = window.__localApi.captcha();
-    vm.submit();
-    return new Promise(function (resolve) {
-      setTimeout(function () {
-        resolve({
-          hash: location.hash,
-          session: sessionStorage.getItem('ove_session'),
-          uname: sessionStorage.getItem('uname'),
-          company: sessionStorage.getItem('company_name'),
-          msg: Array.prototype.map.call(document.querySelectorAll('.el-message'), function (e) { return e.innerText })
-        });
-      }, 4500);
-    });
+    vm.submit(); return 1;
+  })()`)
+  await waitFor(`location.hash==='#/summarySituation'`)
+  const ok = await ev(`(function () {
+    return {
+      hash: location.hash,
+      session: sessionStorage.getItem('ove_session'),
+      uname: sessionStorage.getItem('uname'),
+      company: sessionStorage.getItem('company_name'),
+      msg: Array.prototype.map.call(document.querySelectorAll('.el-message'), function (e) { return e.innerText })
+    };
   })()`)
   log('4 login admin/123456', ok)
   await shot('flow_2_bigscreen')
 
   // 5. 首页 → 模块列表
-  await send('Page.navigate', { url: BASE + '#/summarySituation' }); await sleep(10000)
+  await send('Page.navigate', { url: BASE + '#/summarySituation' }); await waitFor(`document.querySelectorAll('.slider-warp .menu-item').length>=12`); await sleep(500)
   const home = await ev(`(function () {
     return {
       hash: location.hash,
@@ -97,7 +104,7 @@ async function main () {
   await shot('flow_3_home')
 
   // 6. 点击第一个模块（公司用能）
-  await ev(`(function () { var items = document.querySelectorAll('.slider-warp .menu-item'); items[1].click(); return items.length; })()`); await sleep(10000)
+  await ev(`(function () { var items = document.querySelectorAll('.slider-warp .menu-item'); items[1].click(); return items.length; })()`); await waitFor(`document.querySelectorAll('.tags-li').length>0`); await sleep(500)
 
   const mod = await ev(`(function () {
     var titles = function (sel) { return Array.prototype.map.call(document.querySelectorAll(sel), function (e) { return e.innerText; }); };

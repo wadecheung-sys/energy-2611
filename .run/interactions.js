@@ -34,19 +34,27 @@ async function main () {
     if (res.result.exceptionDetails) throw new Error(((res.result.exceptionDetails.exception || {}).description || res.result.exceptionDetails.text || '页面执行失败'))
     return res.result.result.value
   }
+  const waitFor = async (expression, timeout = 120000) => {
+    const start = Date.now()
+    while (Date.now() - start < timeout) {
+      if (await ev(expression)) return true
+      await sleep(1000)
+    }
+    throw new Error('等待页面就绪超时：' + expression)
+  }
   const vmExpr = 'var app=document.querySelector("#app").__vue__;var route=app.$route;var vm=route.matched[route.matched.length-1].instances.default;'
   let passed = 0; let failed = 0
   const check = (name, ok, detail) => { if (ok) { passed++; console.log('PASS', name, detail === undefined ? '' : JSON.stringify(detail)) } else { failed++; console.log('FAIL', name, JSON.stringify(detail)) } }
-  const go = async (route) => { await ev(`(function(){var app=document.querySelector('#app').__vue__;app.$router.push('${route}').catch(function(){});return 1})()`); await sleep(1400) }
+  const go = async (route) => { await ev(`(function(){var app=document.querySelector('#app').__vue__;app.$router.push('${route}').catch(function(){});return 1})()`); await waitFor(`location.hash==='#${route}'&&!!document.querySelector('.frame-box .up-page')`); await sleep(500) }
   const read = (body) => ev(`(function(){${vmExpr}${body}})()`)
 
   await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable')
-  await send('Page.navigate', { url: BASE + '#/login' }); await sleep(4500)
+  await send('Page.navigate', { url: BASE + '#/login' }); await waitFor(`!!document.querySelector('.login-warp')&&!!document.querySelector('.login-warp').__vue__`)
   const bg = await ev(`(function(){var e=document.querySelector('.login-warp');var s=e&&getComputedStyle(e);return s?{size:s.backgroundSize,image:s.backgroundImage.slice(0,100)}:null})()`)
   check('登录背景即时加载与 cover', bg && bg.size === 'cover' && /bg1|data:image|jpg/.test(bg.image), bg)
-  await ev(`(function(){var vm=document.querySelector('.login-warp').__vue__;vm.username='admin';vm.psw='123456';vm.yzm=window.__localApi.captcha();vm.submit();return 1})()`); await sleep(4000)
+  await ev(`(function(){var vm=document.querySelector('.login-warp').__vue__;vm.username='admin';vm.psw='123456';vm.yzm=window.__localApi.captcha();vm.submit();return 1})()`); await waitFor(`location.hash==='#/summarySituation'`)
   check('管理员登录', await ev('location.hash') === '#/summarySituation')
-  await send('Page.navigate', { url: BASE + '#/summarySituation' }); await sleep(4500)
+  await send('Page.navigate', { url: BASE + '#/summarySituation' }); await waitFor(`!!document.querySelector('.slider-warp .menu-item')`)
   for (let mod = 1; mod <= 11; mod++) { await ev(`(function(){var e=document.querySelectorAll('.slider-warp .menu-item')[${mod}];if(e)e.click();return 1})()`); await sleep(900) }
 
   const periods = [
