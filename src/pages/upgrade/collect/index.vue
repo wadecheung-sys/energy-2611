@@ -1,8 +1,8 @@
 <template>
   <div class="up-page">
     <div class="up-toolbar">
-      <div class="up-desc">电、水、油、气表计数据的实时采集展示（5 分钟一次），含实时负荷、当日用量与通讯状态。采集时间 {{ s.time }}。</div>
-      <el-button size="small" icon="el-icon-refresh" @click="load">刷新</el-button>
+      <div class="up-desc">电、水、油、气表计数据的实时采集展示，页面运行时每 5 分钟自动刷新，含实时负荷、当日用量与通讯状态。采集时间 {{ s.time }}。</div>
+      <div class="up-actions"><el-button size="small" disabled>自动刷新已开启</el-button><el-button size="small" icon="el-icon-refresh" :loading="loading" @click="load">立即刷新</el-button></div>
     </div>
 
     <el-tabs v-model="query.type" type="card" class="up-tabs" @tab-click="load" style="margin-bottom:12px">
@@ -45,7 +45,7 @@ const TYPES = [{ key: 'elec', name: '电' }, { key: 'water', name: '水' }, { ke
 export default {
   name: 'EnergyCollect',
   mixins: [UpMix],
-  data () { return { query: { type: 'elec' }, TYPES, d: { hours: [], list: [], summary: {} } } },
+  data () { return { query: { type: 'elec' }, TYPES, d: { hours: [], list: [], summary: {} }, loading: false, timer: null } },
   computed: {
     s () { return this.d.summary || {} },
     rows () { return this.d.list || [] },
@@ -62,9 +62,17 @@ export default {
     }
   },
   watch: { '$route': 'load' },
-  mounted () { this.load() },
+  mounted () { this.load(); this.timer = setInterval(this.load, 300000) },
+  beforeDestroy () { if (this.timer) clearInterval(this.timer) },
   methods: {
-    load () { this.$post('php', 'upgrade/collect', this.query).then((res) => { if (res.status === 200) this.d = res.data }) }
+    load () {
+      if (this.loading) return
+      this.loading = true
+      this.$post('php', 'upgrade/collect', this.query).then((res) => {
+        this.loading = false
+        if (res.status === 200) this.d = res.data
+      }).catch(() => { this.loading = false })
+    }
   }
 }
 </script>

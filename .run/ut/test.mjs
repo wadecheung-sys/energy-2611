@@ -40,6 +40,26 @@ for (const ptype of ['day', 'month', 'year']) {
 }
 pass('公司报表与单位报表总量勾稽')
 
+// 用能考核与公司报表必须使用相同公司、相同周期的实际值。
+for (const ptype of ['day', 'month', 'year']) {
+  const company = H['upgrade/company_report']({ ptype }).list
+  for (const type of ['elec', 'water', 'oil']) {
+    const assessed = H['upgrade/energy_assess']({ ptype, kind: 'company', type, month: '2026-11' })
+    const field = type === 'oil' ? 'oilTon' : type
+    assessed.rows.forEach((row, i) => close(row.actual, company[i][field], 0.03))
+    close(assessed.summary.actual, sum(company, field), 0.08)
+  }
+}
+pass('用能考核与公司报表实际值同源')
+
+// 公司报表的用电同比与单位报表同期值使用同一计算口径。
+for (const ptype of ['day', 'month', 'year']) {
+  const company = H['upgrade/company_report']({ ptype }).list
+  const unit = H['upgrade/unit_report']({ ptype, type: 'elec' }).rows
+  company.forEach((row, i) => close(row.yoy, unit[i].yoy, 0.01))
+}
+pass('公司报表同比与同期值勾稽')
+
 // 碳范围、时间拆分、公司拆分均与核算总量一致。
 for (const ptype of ['day', 'month', 'year']) {
   const carbon = H['upgrade/carbon_summary']({ ptype })
@@ -84,11 +104,35 @@ close(H['upgrade/saving_report']({ cycle: 'month' }).summary.throughput, afterTh
 assert.ok(H['upgrade/carbon_summary']({ ptype: 'month' }).intensity < beforeIntensity)
 pass('吞吐量录入跨页面联动')
 
+// 综合分析的趋势、汇总与目标共用周期内核和人工补录目标。
+for (const ptype of ['day', 'month', 'year']) {
+  const analysis = H['upgrade/energy_analysis']({ ptype, dim: 'company' })
+  close(analysis.series.cur.reduce((a, b) => a + b, 0) / 10000, analysis.summary.elec, 0.08)
+  const assessed = H['upgrade/energy_assess']({ ptype, kind: 'company', type: 'elec', month: '2026-11' })
+  close(analysis.summary.target, assessed.summary.target, 0.04)
+}
+const analysisTargetBefore = H['upgrade/energy_analysis']({ ptype: 'month', dim: 'company' }).summary.target
+const analysisTargetRows = H['upgrade/entry_target']({ month: '2026-11' }).list
+const originalElecTarget = analysisTargetRows[0].elec
+analysisTargetRows[0].elec = originalElecTarget * 2
+H['upgrade/entry_target_save']({ month: '2026-11', rows: analysisTargetRows })
+const analysisTargetAfter = H['upgrade/energy_analysis']({ ptype: 'month', dim: 'company' }).summary.target
+close(analysisTargetAfter - analysisTargetBefore, originalElecTarget, 0.03)
+pass('综合分析趋势、汇总与补录目标联动')
+
 // 节能报告趋势及季度边界。
 const quarter = H['upgrade/saving_report']({ cycle: 'quarter' })
 assert.deepEqual(quarter.trend.labels, ['10月', '11月', '12月'])
 assert.equal(quarter.trend.cur.length, 3)
 pass('节能报告季度与趋势')
+
+// 报告归档只初始化一次，再次读取保留同一归档时间。
+const monthlyArchive = H['upgrade/saving_report']({ cycle: 'month' })
+const monthlyArchiveAgain = H['upgrade/saving_report']({ cycle: 'month' })
+assert.ok(monthlyArchive.archive.some((a) => a.key === 'month|2026-11'))
+assert.equal(monthlyArchive.generated, monthlyArchiveAgain.generated)
+assert.ok(monthlyArchiveAgain.archive.some((a) => a.key === 'quarter|2026-Q4'))
+pass('节能报告周期归档与持久化')
 
 // 预警配置重算、确认及刷新后的持久化。
 const warning = H['upgrade/energy_warnings']({}).list[0]
@@ -99,6 +143,15 @@ const acknowledged = H['upgrade/energy_warning_ack']({ id: warning.id })
 assert.ok(acknowledged.list.find((w) => w.id === warning.id).ackTime)
 assert.ok(H['upgrade/energy_warnings']({}).list.find((w) => w.id === warning.id).ackTime)
 pass('预警阈值、确认与持久化')
+
+// 绿电专用因子必须同时驱动绿电报表和首页 / 碳核算节碳量。
+const greenCarbonBefore = H['upgrade/green_report']({ ptype: 'month' }).carbon
+H['upgrade/carbon_factor_save']({ id: 7, factor: -0.4 })
+const greenCarbonAfter = H['upgrade/green_report']({ ptype: 'month' }).carbon
+assert.ok(greenCarbonAfter < greenCarbonBefore)
+close(H['upgrade/carbon_summary']({ ptype: 'month' }).greenCarbon, greenCarbonAfter, 0.03)
+H['upgrade/carbon_factor_reset']({})
+pass('绿电因子维护与节碳量联动')
 
 // 因子修改影响核算，历史真实记录，重置恢复默认值。
 const carbonBefore = H['upgrade/carbon_summary']({ ptype: 'month' }).total
@@ -135,6 +188,23 @@ assert.equal(logsAfter.summary.success, logsBefore.summary.success + 1)
 assert.equal(logsAfter.list.length, logsBefore.list.length + 1)
 logsAfter.list.forEach((x) => assert.match(x.time, /^\d{4}-\d{2}-\d{2} (?:[01]\d|2[0-3]):[0-5]\d$/))
 pass('推送日志、汇总与时间')
+
+// 五类定制报表共用正式页面数据，模板可保存、更新、复用和删除。
+for (const source of ['company', 'device', 'loss', 'handling', 'green']) {
+  const report = H['upgrade/custom_report']({ source, ptype: 'month' })
+  assert.ok(report.rows.length > 0)
+  assert.ok(report.config.metrics.length > 0)
+  assert.equal(report.source, source)
+}
+const savedTemplate = H['upgrade/custom_report_template_save']({ name: '公司月度能效', source: 'company', ptype: 'month', metrics: ['elec', 'tce', 'throughput'] })
+assert.equal(savedTemplate.list.length, 1)
+assert.equal(savedTemplate.item.metrics.length, 3)
+const updatedTemplate = H['upgrade/custom_report_template_save']({ id: savedTemplate.item.id, name: '公司月度能效复用', source: 'company', ptype: 'month', metrics: ['elec', 'tce'] })
+assert.equal(updatedTemplate.list.length, 1)
+assert.equal(updatedTemplate.item.name, '公司月度能效复用')
+assert.equal(H['upgrade/custom_report']({ source: 'company', ptype: 'month' }).templates[0].name, '公司月度能效复用')
+assert.equal(H['upgrade/custom_report_template_delete']({ id: savedTemplate.item.id }).list.length, 0)
+pass('定制报表数据源与模板全流程')
 
 // 实时采集的当日量与小时曲线积分一致。
 for (const type of ['elec', 'water', 'oil', 'gas']) {

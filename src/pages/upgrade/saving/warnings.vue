@@ -1,7 +1,7 @@
 <template>
   <div class="up-page">
     <div class="up-toolbar">
-      <div class="up-desc">分公司、泊位、部门、班组、设备能耗超过预警值时自动报警。</div>
+      <div class="up-desc">分公司、泊位、部门、班组、设备能耗超过预警值时自动报警；页面运行时每分钟检查，超限未确认报警将主动提醒。</div>
       <div class="up-actions">
         <el-radio-group v-model="status" size="small" @change="filter">
           <el-radio-button label="">全部</el-radio-button>
@@ -76,7 +76,7 @@ import UpMix, { barSeries, AXIS, TOOLTIP, GRID, COLORS } from '../mixin'
 export default {
   name: 'EnergyWarnings',
   mixins: [UpMix],
-  data () { return { d: {}, status: '', level: '', configDialog: false, cfg: { level: '设备', name: '', limit: 3000 } } },
+  data () { return { d: {}, status: '', level: '', configDialog: false, cfg: { level: '设备', name: '', limit: 3000 }, timer: null, noticed: {} } },
   computed: {
     s () { return this.d.summary || {} },
     levels () { return ['分公司', '泊位', '部门', '班组', '设备'] },
@@ -102,7 +102,11 @@ export default {
     }
   },
   watch: { '$route': 'load' },
-  mounted () { this.load() },
+  mounted () {
+    try { this.noticed = JSON.parse(sessionStorage.getItem('tsg_energy_warning_notified') || '{}') } catch (e) { this.noticed = {} }
+    this.load(); this.timer = setInterval(this.load, 60000)
+  },
+  beforeDestroy () { if (this.timer) clearInterval(this.timer) },
   methods: {
     filter () {},
     ack (row) {
@@ -114,10 +118,23 @@ export default {
       if (!this.cfg.name || !(this.cfg.limit > 0)) { this.$message.warning('请选择对象并填写大于 0 的预警值'); return }
       this.$post('php', 'upgrade/energy_warning_config', this.cfg).then((res) => {
         if (res.data && res.data.status === 400) { this.$message.error(res.data.msg); return }
-        if (res.status === 200) { this.d = res.data; this.configDialog = false; this.$message.success('预警值已保存并重新计算') }
+        if (res.status === 200) { this.d = res.data; this.configDialog = false; this.notifyAlarms(); this.$message.success('预警值已保存并重新计算') }
       })
     },
-    load () { this.$post('php', 'upgrade/energy_warnings', {}).then((res) => { if (res.status === 200) this.d = res.data }) }
+    load () {
+      this.$post('php', 'upgrade/energy_warnings', {}).then((res) => {
+        if (res.status === 200) { this.d = res.data; this.notifyAlarms() }
+      })
+    },
+    notifyAlarms () {
+      const alarms = (this.d.list || []).filter((w) => w.status === '超限' && !w.ackTime)
+      const fresh = alarms.filter((w) => !this.noticed[w.id])
+      if (!fresh.length) return
+      fresh.forEach((w) => { this.noticed[w.id] = true })
+      try { sessionStorage.setItem('tsg_energy_warning_notified', JSON.stringify(this.noticed)) } catch (e) {}
+      const detail = fresh.slice(0, 3).map((w) => w.name + '（' + w.value + '/' + w.limit + ' kWh）').join('；')
+      this.$notify({ title: '能耗超限报警', message: '新增或待确认报警共 ' + fresh.length + ' 项：' + detail + (fresh.length > 3 ? '；其余请在明细中查看。' : ''), type: 'warning', duration: 8000 })
+    }
   }
 }
 </script>

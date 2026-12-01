@@ -103,6 +103,40 @@
   }
 }
 
+// 定制报表弹窗：覆盖 Element 默认浅色主题，确保表格与表单在深蓝背景上可读
+.el-dialog.custom-report-dialog {
+  background: #0a1a30;
+  border: 1px solid rgba(47, 123, 255, 0.55);
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.55);
+  .el-dialog__header { padding: 16px 20px 12px; background: #102a4a; border-bottom: 1px solid rgba(47, 123, 255, 0.35); }
+  .el-dialog__title { color: #ffffff; font-size: 17px; font-weight: 600; }
+  .el-dialog__headerbtn .el-dialog__close { color: #b8c9dd; }
+  .el-dialog__body { padding: 16px 20px 20px; color: #dfe9f5; }
+  .el-input__inner, .el-textarea__inner { background: #081628; border-color: rgba(47, 123, 255, 0.4); color: #dfe9f5; }
+  .el-input__inner::placeholder { color: #8fa9c7; }
+  .el-input__count, .el-input__count-inner { color: #8fa9c7; background: transparent; }
+  .el-select-dropdown__item { color: #dfe9f5; }
+  .el-radio-button__inner { background: #102a4a; border-color: rgba(47, 123, 255, 0.45); color: #b8c9dd; }
+  .el-radio-button__orig-radio:checked + .el-radio-button__inner { background: #1f5fd6; border-color: #409eff; color: #ffffff; }
+  .el-button { background: #102a4a; border-color: rgba(47, 123, 255, 0.5); color: #dfe9f5; }
+  .el-button:hover { color: #ffffff; border-color: #409eff; background: #173d6d; }
+  .el-button--primary { background: #1f5fd6; border-color: #409eff; color: #ffffff; }
+  .el-button.is-disabled, .el-button.is-disabled:hover { background: #10233d; border-color: rgba(143, 169, 199, 0.25); color: #6f87a5; }
+  .el-checkbox__label { color: #dfe9f5; }
+  .el-checkbox__inner { background: #081628; border-color: #5e7897; }
+  .el-checkbox__input.is-checked .el-checkbox__inner { background: #1f5fd6; border-color: #409eff; }
+  .el-checkbox__input.is-checked + .el-checkbox__label { color: #ffffff; }
+  .el-table, .el-table__expanded-cell { background: #081628; color: #dfe9f5; }
+  .el-table tr, .el-table td.el-table__cell { background: #0a1a30; color: #dfe9f5; }
+  .el-table th.el-table__cell { background: #1f5fd6; color: #ffffff; }
+  .el-table--striped .el-table__body tr.el-table__row--striped td.el-table__cell { background: #0d223d; }
+  .el-table__body tr.hover-row > td.el-table__cell, .el-table__body tr:hover > td.el-table__cell { background: #173d6d !important; }
+  .el-table__fixed, .el-table__fixed-right { background: #081628; }
+  .el-table::before, .el-table__fixed::before, .el-table__fixed-right::before { background-color: rgba(47, 123, 255, 0.35); }
+  .el-table--border, .el-table--group, .el-table td.el-table__cell, .el-table th.el-table__cell { border-color: rgba(47, 123, 255, 0.25); }
+  .el-loading-mask { background: rgba(6, 16, 32, 0.75); }
+}
+
 // ---------------------------------------------------------------- 面板
 .up-panel {
   position: relative;

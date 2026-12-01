@@ -77,12 +77,26 @@ async function main () {
   const assessType = await read(`return {type:vm.d.type,unit:vm.unit,target:vm.s.target,call:window.__localApi.calls['upgrade/energy_assess'].params}`)
   check('水目标参与用能考核', assessType.type === 'water' && assessType.unit === 't' && assessType.target > 0, assessType)
 
+  await go('/companyReport')
+  await read(`vm.$refs.customReport.open();return 1`); await sleep(700)
+  await read(`var c=vm.$refs.customReport;c.templateName='公司月度能效模板';c.selectedMetrics=['elec','tce','throughput'];c.saveTemplate();return 1`); await sleep(500)
+  const customReport = await read(`var c=vm.$refs.customReport;return {rows:c.rows.length,columns:c.columns.length,templates:c.templates.length,stored:localStorage.getItem('tsg_energy_report_templates')}`)
+  check('定制报表模板保存与指标联动', customReport.rows > 0 && customReport.columns === 3 && customReport.templates > 0 && !!customReport.stored, customReport)
+  await read(`vm.$refs.customReport.visible=false;return 1`)
+
+  await go('/energyCollect')
+  const collectAuto = await read(`return {timer:!!vm.timer,cycle:vm.s.cycle,loading:vm.loading}`)
+  check('能源采集自动刷新已启用', collectAuto.timer && collectAuto.cycle === '5 分钟', collectAuto)
+
   await go('/savingReport'); errors.length = 0
   await ev(`(function(){var e=document.querySelectorAll('.frame-box .el-radio-button input')[1];if(e)e.click();return 1})()`); await sleep(600)
-  const saving = await read(`return {cycle:vm.cycle,labels:vm.months,values:vm.trend.cur,text:vm.saving.text}`)
+  const saving = await read(`return {cycle:vm.cycle,labels:vm.months,values:vm.trend.cur,text:vm.saving.text,archive:vm.archive.length,timer:!!vm.timer,stored:localStorage.getItem('tsg_energy_saving_report_archive')}`)
   check('节能报告季度趋势', saving.cycle === 'quarter' && saving.labels.length === 3 && saving.values.length === 3 && errors.length === 0, saving)
+  check('节能报告自动归档', saving.archive >= 2 && saving.timer && !!saving.stored, { archive: saving.archive, timer: saving.timer })
 
   await go('/energyWarnings'); errors.length = 0
+  const warningAuto = await read(`return {timer:!!vm.timer,noticed:sessionStorage.getItem('tsg_energy_warning_notified'),notifications:document.querySelectorAll('.el-notification').length}`)
+  check('预警自动检查与主动提醒', warningAuto.timer && !!warningAuto.noticed && warningAuto.notifications > 0, warningAuto)
   const warningResult = await read(`var w=vm.d.list.filter(function(x){return x.status!=='正常'})[0];vm.ack(w);return w.id`); await sleep(500)
   const warningAck = await read(`var w=vm.d.list.filter(function(x){return x.id==='${warningResult}'})[0];return {ack:w.ackTime,stored:localStorage.getItem('tsg_energy_warning_acks')}`)
   check('预警确认保存', warningAck.ack && warningAck.stored && warningAck.stored.indexOf(warningResult) > -1, warningAck)

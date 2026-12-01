@@ -33,10 +33,10 @@
 
     <el-dialog :title="form && form.id ? '修改碳排放因子' : '新增碳排放因子'" :visible.sync="dialog" width="520px" custom-class="up-dialog">
       <el-form :model="form" label-width="120px" v-if="form">
-        <el-form-item label="分类"><el-input v-model="form.category"></el-input></el-form-item>
-        <el-form-item label="因子名称"><el-input v-model="form.name"></el-input></el-form-item>
-        <el-form-item label="活动水平"><el-input v-model="form.activity"></el-input></el-form-item>
-        <el-form-item label="单位"><el-input v-model="form.unit"></el-input></el-form-item>
+        <el-form-item label="分类"><el-input v-model="form.category" :disabled="!!form.id"></el-input></el-form-item>
+        <el-form-item label="因子名称"><el-input v-model="form.name" :disabled="!!form.id"></el-input></el-form-item>
+        <el-form-item label="活动水平"><el-input v-model="form.activity" :disabled="!!form.id"></el-input></el-form-item>
+        <el-form-item label="单位"><el-input v-model="form.unit" :disabled="!!form.id"></el-input></el-form-item>
         <el-form-item label="因子值"><el-input-number v-model="form.factor" :precision="6" :step="0.0001" :controls="false" style="width:100%"></el-input-number></el-form-item>
         <el-form-item label="数据来源"><el-input v-model="form.source"></el-input></el-form-item>
       </el-form>
@@ -83,7 +83,7 @@ export default {
       const f = this.form
       if (!f.name || !f.category) { this.$message.warning('请填写分类与因子名称'); return }
       if (f.id) {
-        this.$post('php', 'upgrade/carbon_factor_save', { id: f.id, factor: f.factor }).then((res) => {
+        this.$post('php', 'upgrade/carbon_factor_save', { id: f.id, factor: f.factor, source: f.source }).then((res) => {
           if (res.data && res.data.status === 400) { this.$message.error(res.data.msg); return }
           this.afterSave(res.data)
         })

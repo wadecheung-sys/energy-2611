@@ -1,7 +1,7 @@
 <template>
   <div class="up-page">
     <div class="up-toolbar">
-      <div class="up-desc">定期（月、季度、年）自动生成节能评估报告。</div>
+      <div class="up-desc">月、季度、年节能评估报告；页面运行时每小时自动检查本期报告并归档，已归档 {{ archive.length }} 个周期。</div>
       <div class="up-actions">
         <el-radio-group v-model="cycle" size="small" @change="load">
           <el-radio-button label="month">月报</el-radio-button>
@@ -63,9 +63,10 @@ import UpMix, { barSeries, AXIS, TOOLTIP, GRID, COLORS } from '../mixin'
 export default {
   name: 'SavingReport',
   mixins: [UpMix],
-  data () { return { cycle: 'month', d: {}, idleRows: [] } },
+  data () { return { cycle: 'month', d: {}, idleRows: [], timer: null } },
   computed: {
     s () { return this.d.summary || {} },
+    archive () { return this.d.archive || [] },
     idle () { return this.d.idle || {} },
     trend () { return this.d.trend || { labels: [], cur: [], prev: [] } },
     saving () {
@@ -80,7 +81,8 @@ export default {
     idleOpt () { return { color: [COLORS.orange], tooltip: TOOLTIP, grid: GRID, xAxis: Object.assign({ type: 'category', data: this.idleRows.map((x) => x.type) }, AXIS), yAxis: Object.assign({ type: 'value' }, AXIS), series: [Object.assign(barSeries('空载占比（%）', this.idleRows.map((x) => x.idleEnergyRatio), COLORS.orange), { barWidth: 22 })] } }
   },
   watch: { '$route': 'load' },
-  mounted () { this.load() },
+  mounted () { this.load(); this.timer = setInterval(this.load, 3600000) },
+  beforeDestroy () { if (this.timer) clearInterval(this.timer) },
   methods: {
     load () {
       this.$post('php', 'upgrade/saving_report', { cycle: this.cycle }).then((res) => {

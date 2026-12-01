@@ -64,7 +64,8 @@ async function main () {
     const r = await ev('(function(){ try { return JSON.stringify((function(){ var app=document.querySelector("#app").__vue__; var route=app.$route; var vm=route.matched[route.matched.length-1].instances.default; ' + process.env.EXPR + ' })()).slice(0,' + (process.env.EXPR_LEN || '1500') + ') } catch(e){ return "EXPR ERR " + e.message } })()', 8000)
     console.log('EXPR:', JSON.stringify(r))
   }
-  if (process.env.POST_EXPR_FILE) console.log('POST:', JSON.stringify(await ev('(function(){ ' + io_read(process.env.POST_EXPR_FILE) + ' })()')))
+  if (process.env.POST_EXPR_FILE) process.env.POST_EXPR = io_read(process.env.POST_EXPR_FILE)
+  if (process.env.POST_EXPR) console.log('POST:', JSON.stringify(await ev('(function(){ ' + process.env.POST_EXPR + ' })()')))
   if (process.env.SHOT) { const s = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(process.env.SHOT, Buffer.from(s.result.data, 'base64')); console.log('shot:', process.env.SHOT) }
   console.log('errors captured:', errors.length)
   if (process.env.NET) { console.log('net failures:', netFail.length); [...new Set(netFail)].slice(0, 30).forEach((f) => console.log('  NET ' + f.slice(0, 220))) }
