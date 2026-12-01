@@ -134,10 +134,11 @@ export const buildMenus = (next) => {
 
 function storeRouter (next, to, res) {
   const asyncRouter = filterAsyncRouter(res);
-  //存放路由
-  store.dispatch('GenerateRoutes', asyncRouter).then(() => { // 存储路由
-    router.addRoutes(asyncRouter); // 动态添加可访问路由表
-    next({...to, replace: true});// hack方法 确保addRoutes已完成
+  store.dispatch('GenerateRoutes', asyncRouter).then(() => {
+    router.addRoutes(asyncRouter);
+    // 首页与业务页共用同一份完整路由表；一次会话只注册一次。
+    store.dispatch('setLoadMenu', true);
+    next({...to, replace: true});
   });
 }
 
@@ -163,18 +164,18 @@ export const loadMenus = (next, to,type) => {
     // 接口应答快于导航完成时会形成死循环；模块列表已加载（且会话未变）时直接放行。
     if (homeModelsSession && homeModelsSession === getSession('ove_session')) {
       setSession('curModelId','home');
+      next();
       return;
     }
     buildModels(next).then(res => {
       homeModelsSession = getSession('ove_session');
-      storeRouter(next, to, res);
       setSession('curModelId','home');
+      storeRouter(next, to, res);
     });
   }else{
     buildMenus(next).then(res => {
       applyModuleContext(res, to);
       storeRouter(next, to, res);
-      store.dispatch('setLoadMenu', true);
     });
   }
 

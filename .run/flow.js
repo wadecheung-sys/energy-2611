@@ -93,7 +93,7 @@ async function main () {
   await shot('flow_2_bigscreen')
 
   // 5. 首页 → 模块列表
-  await send('Page.navigate', { url: BASE + '#/summarySituation' }); await waitFor(`document.querySelectorAll('.slider-warp .menu-item').length>=12`); await sleep(500)
+  await send('Page.navigate', { url: BASE + '#/summarySituation' }); await waitFor(`document.querySelectorAll('.slider-warp .menu-item').length>=10`); await sleep(500)
   const home = await ev(`(function () {
     return {
       hash: location.hash,

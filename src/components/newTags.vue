@@ -1,236 +1,164 @@
 <template>
-  <div class="tags-warp">
-    <div class="tag-scroll">
-      <ul class="tag-list" v-if="tagsList.length>0">
-        <li class="tags-li" v-for="(item,index) in tagsList" :class="{'active': isActive(item.path)}" :key="index">
-          <router-link :to="item.path" class="tags-li-title">
-            {{item.meta && item.meta.title ? item.meta.title : item.name}}
-          </router-link>
-        </li>
-      </ul>
+  <aside v-if="tagsList.length" class="tags-warp" :class="{ collapsed: collapsed }">
+    <button class="collapse-btn" type="button" @click="collapsed = !collapsed"
+      :title="collapsed ? '展开页面导航' : '收起页面导航'">
+      <i :class="collapsed ? 'el-icon-arrow-right' : 'el-icon-arrow-left'"></i>
+    </button>
+    <div v-show="!collapsed" class="subnav-content">
+      <div class="subnav-heading">
+        <span>{{ moduleName }}</span>
+        <small>{{ tagsList.length }} 个业务页面</small>
+      </div>
+      <div class="tag-scroll">
+        <ul class="tag-list">
+          <li v-for="item in tagsList" :key="item.id || item.path" class="tags-li"
+            :class="{ active: isActive(item.path) }">
+            <router-link :to="item.path" class="tags-li-title">
+              <span class="page-dot"></span>
+              <span>{{ item.meta && item.meta.title ? item.meta.title : item.name }}</span>
+            </router-link>
+          </li>
+        </ul>
+      </div>
+      <div class="subnav-foot">智慧能源综合管控平台</div>
     </div>
-  </div>
+  </aside>
 </template>
 
 <script>
-  import bus from '../components/bus';
-  import { getSession } from '@/utils/tools';
+import { mapGetters } from 'vuex'
 
-  export default {
-    name: 'tags',
-    components: {
-      bus
-    },
-    data () {
-      return {
-        tagNavFlag: false,//是否显示左右滑动按钮
-        tagsList: [],
-        curOffset: 0,//tag滚动条的偏移量
-        among: 0//tagList超出scroll的值
-      };
-    },
-    methods: {
-      isActive (path) {
-        return path === this.$route.fullPath;
-      },
-      onNavClick: function (type) {
-        let tagList = document.getElementsByClassName('tag-list');
-        if (type === 'prev') {
-          if (this.curOffset === 0) {
-            return false;
-          }
-          this.curOffset = this.curOffset + 40;
-        } else {
-          if (Math.abs(this.among) < Math.abs(this.curOffset) - 60) {
-            return false;
-          }
-          this.curOffset = this.curOffset - 40;
-        }
-        this.css(tagList[0], 'transform', 'translateX(' + this.curOffset + 'px)');
-      },
-      // 读取当前模块的子页面列表；未进入过模块（如直接访问页面地址）或缓存损坏时返回空数组
-      readChildren () {
-        try {
-          const r = JSON.parse(getSession('curModelChildren'));
-          return Array.isArray(r) ? r : [];
-        } catch (e) {
-          return [];
-        }
-      },
-      // 设置标签
-      setTags (route) {
-
-        this.tagsList = route;
-
-      },
-      css: function (dom, attr, val) {
-        return dom.style[attr] = val;
-      },
-      handleTags (command) {
-        command === 'other' ? this.closeOther() : this.closeAll();
-      }
-    },
-    computed: {
-      showTags () {
-        return this.tagsList.length > 0;
-      }
-    },
-    watch: {
-      $route (newValue, oldValue) {
-        this.setTags(this.readChildren());
-      }
-    },
-    created () {
-      this.setTags(this.readChildren());
+export default {
+  name: 'tags',
+  data () {
+    return {
+      tagsList: [],
+      moduleName: '',
+      collapsed: false
     }
-  };
+  },
+  computed: {
+    ...mapGetters(['permission_routers'])
+  },
+  watch: {
+    $route () {
+      this.refresh()
+    },
+    permission_routers () {
+      this.refresh()
+    }
+  },
+  created () {
+    this.refresh()
+  },
+  methods: {
+    isActive (path) {
+      return path === this.$route.path
+    },
+    refresh () {
+      const path = this.$route.path
+      const mod = this.permission_routers.find(item => !item.hidden && item.children &&
+        (item.path === path || item.redirect === path || item.children.some(child => child.path === path)))
+      this.tagsList = mod ? mod.children : []
+      this.moduleName = mod ? mod.name : ''
+    }
+  }
+}
 </script>
 
-<!-- Add "scoped" attribute to limit CSS to this component only -->
 <style scoped lang="scss">
-  h1, h2 {
-    font-weight: normal;
-  }
-
-  ul {
-    list-style-type: none;
-    padding: 0;
-  }
-
-  li {
-    display: inline-block;
-    margin: 0 10px;
-  }
-
-  .tags-warp {
-    position: relative;
-    overflow: hidden;
-
-    .tab-prev {
-      display: block;
-      position: absolute;
-      color: $light;
-      background-color: $stable;
-      z-index: 999;
-      cursor: pointer;
-
-      left: 0;
-      padding-right: 8px;
-    }
-
-    .tab-next {
-      display: block;
-      position: absolute;
-      color: $light;
-      line-height: 40px;
-      background-color: $stable;
-      z-index: 999;
-      cursor: pointer;
-
-      right: 0;
-      padding-left: 8px;
-    }
-
-    .tag-scroll {
-      //margin-right: 14px;
-      /*overflow: hidden;*/
-    }
-
-    & ul {
-      box-sizing: border-box;
-      height: 50px;
-      line-height: 50px;
-      margin: 0;
-      white-space: nowrap;
-      transition: transform .3s;
-      text-align: left;
-
-      .tags-li {
-        padding: 0 20px;
-        border-radius: 3px;
-        font-size: 12px;
-        overflow: hidden;
-        cursor: pointer;
-        vertical-align: middle;
-        color: #fff;
-        margin: 0;
-
-        .close-current-tag {
-          border-radius: 50%;
-          width: 15px;
-          height: 15px;
-        }
-
-        &:hover {
-          color: $positive;
-        }
-        &.active {
-          background-color: $positive;
-          border-bottom-color: transparent;
-          border-radius: 18px;
-          height: 30px;
-          line-height: 30px;
-
-          .tags-li-title {
-            color: $light;
-          }
-        }
-      }
-
-      .tags-li-title {
-        float: left;
-        max-width: 80px;
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-        margin-right: 5px;
-        color: #fff;
-        text-decoration: none;
-
-        &:hover {
-          color: $positive-fa;
-        }
-      }
-
-      .tags-close-box {
-        position: absolute;
-        right: 0;
-        top: 0;
-        box-sizing: border-box;
-        padding-top: 1px;
-        text-align: center;
-        width: 110px;
-        height: 30px;
-        background: #fff;
-        box-shadow: -3px 0 15px 3px rgba(0, 0, 0, .1);
-        z-index: 10;
-      }
-    }
-
-  }
-
-  .three-btn {
-    position: absolute;
-    right: 0px;
-    top: 0px;
-    width: 145px;
-    height: 100%;
-    background-color: $bg;
-    float: right;
-    overflow: hidden;
-    margin: 0 auto;
-    text-align: center;
-
-    .three_entrance {
-      padding: 9px 30px;
-
-      a {
-        color: $light;
-      }
-    }
-  }
-
-  a {
-    text-decoration: none;
-  }
+.tags-warp {
+  position: relative;
+  width: 168px;
+  flex: 0 0 168px;
+  height: 100%;
+  box-sizing: border-box;
+  background: #0c2639;
+  border-right: 1px solid #26495f;
+  transition: width .2s, flex-basis .2s;
+  overflow: hidden;
+}
+.tags-warp.collapsed {
+  width: 34px;
+  flex-basis: 34px;
+}
+.collapse-btn {
+  position: absolute;
+  z-index: 3;
+  right: 7px;
+  top: 14px;
+  width: 24px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid #31566c;
+  border-radius: 4px;
+  background: #102f43;
+  color: #83bed3;
+  cursor: pointer;
+}
+.collapse-btn:hover { color: #effbff; border-color: #4a839e; }
+.collapsed .collapse-btn { right: 4px; }
+.subnav-content { height: 100%; padding: 14px 10px 12px; box-sizing: border-box; }
+.subnav-heading {
+  height: 53px;
+  padding: 0 32px 12px 5px;
+  box-sizing: border-box;
+  border-bottom: 1px solid #294b60;
+  color: #e9f8ff;
+  font-size: 15px;
+  line-height: 22px;
+  white-space: nowrap;
+}
+.subnav-heading small { display: block; color: #7298ad; font-size: 11px; line-height: 17px; }
+.tag-scroll {
+  height: calc(100% - 65px);
+  margin-top: 12px;
+  padding: 0 2px 28px 0;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #28526a transparent;
+}
+.tag-list { margin: 0; padding: 0; list-style: none; }
+.tags-li {
+  display: block;
+  margin: 0 0 5px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.tags-li:hover { background: #11374c; border-color: #28566e; }
+.tags-li.active { background: #15506a; border-color: #347a98; }
+.tags-li-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 8px 10px;
+  box-sizing: border-box;
+  color: #a7c2d2;
+  text-decoration: none;
+  font-size: 13px;
+  line-height: 20px;
+}
+.tags-li.active .tags-li-title { color: #f1fcff; }
+.page-dot {
+  width: 5px;
+  height: 5px;
+  flex: 0 0 5px;
+  border-radius: 50%;
+  background: #5b8298;
+}
+.tags-li.active .page-dot { background: #58d7ef; }
+.subnav-foot {
+  position: absolute;
+  left: 15px;
+  bottom: 15px;
+  color: #547b91;
+  font-size: 11px;
+  letter-spacing: 1px;
+  writing-mode: vertical-rl;
+  opacity: .75;
+}
 </style>

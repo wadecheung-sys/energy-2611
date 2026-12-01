@@ -1125,6 +1125,59 @@ const H = {
     return { list: p.list }
   },
   'upgrade/carbon_codes': () => ({ list: carbonCodes() }),
+  /** 独立能源大屏：复用首页、设备、预警、采集和绿电的同源口径。 */
+  'upgrade/energy_screen': (p) => {
+    const ptype = ['day', 'month', 'year'].indexOf(p.ptype) > -1 ? p.ptype : 'year'
+    const home = H['upgrade/home_energy']({ ptype })
+    const analysis = H['upgrade/energy_analysis']({ ptype, dim: 'company' })
+    const deviceRows = deviceReport(ptype)
+    const deviceState = H['upgrade/push_devices']({ page: 1, size: 1 })
+    const maintenance = meterOrdersData().summary
+    const warning = warningData().summary
+    const green = greenReport(ptype)
+    const monitor = H['upgrade/green_monitor']({})
+    const collect = H['upgrade/collect']({ type: 'elec' })
+    const greenFactor = Math.abs(factorOf('绿电（光伏/风电）减排折算').factor)
+    const generation = MONTH_LABELS.map((_, i) => r2(green.months[0][i] + green.months[1][i]))
+    return {
+      ptype,
+      updated: formatTime(now()),
+      summary: {
+        tce: home.totalTce,
+        elec: analysis.summary.elec,
+        target: analysis.summary.target,
+        rate: analysis.summary.rate,
+        throughput: analysis.summary.throughput,
+        perTon: analysis.summary.perTon,
+        yoy: analysis.summary.yoy,
+        carbon: home.carbon.total,
+        greenKwh: home.carbon.greenKwh,
+        greenCarbon: home.carbon.greenCarbon,
+        currentPower: monitor.summary.output,
+        currentLoad: collect.summary.load,
+        todayGreen: monitor.summary.today,
+        greenRatio: monitor.summary.ratio
+      },
+      devices: {
+        list: deviceRows,
+        total: deviceState.summary.total,
+        online: deviceState.summary.online,
+        offline: deviceState.summary.offline,
+        onlineRate: r2(deviceState.summary.online / Math.max(1, deviceState.summary.total) * 100),
+        warnings: warning.over + warning.near,
+        doing: maintenance.doing,
+        byType: deviceState.byType
+      },
+      energyTrend: analysis.series,
+      green: {
+        list: green.rows,
+        facilities: monitor.rows,
+        months: MONTH_LABELS,
+        generation,
+        carbon: generation.map((v) => r2(v * 10000 / 1000 * greenFactor))
+      }
+    }
+  },
   /** 首页驾驶舱：水电气油日 / 月 / 年用量及占比 + 碳排放 / 绿电 */
   'upgrade/home_energy': (p) => {
     const ptype = p.ptype || 'year'

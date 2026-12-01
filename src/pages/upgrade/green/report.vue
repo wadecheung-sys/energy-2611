@@ -4,7 +4,7 @@
       <div class="up-desc">光伏、风电、岸电、充电桩、储能的电量（日 / 月 / 年）；光伏、风电折算减排，其余设施不重复计算。</div>
       <up-filter v-model="ptype" @change="load"></up-filter>
     </div>
-    <el-tabs v-model="tab" type="card" @tab-click="load" style="margin-bottom:12px">
+    <el-tabs v-model="tab" type="card" @tab-click="handleTab" style="margin-bottom:12px">
       <el-tab-pane v-for="k in keys" :key="k.key" :label="k.name" :name="k.key"></el-tab-pane>
     </el-tabs>
     <div class="up-grid-4" style="margin-bottom:12px">
@@ -46,6 +46,7 @@
 import UpMix, { barSeries, pieOption, AXIS, TOOLTIP, GRID, COLORS, MONTH_LABELS } from '../mixin'
 
 const PT = { day: '日', month: '月', year: '年' }
+const GREEN_ROUTES = { pv: '/pvReport', wind: '/windReport', shore: '/shorePowerReport', charger: '/chargingReport', storage: '/storageReport' }
 export default {
   name: 'GreenReport',
   mixins: [UpMix],
@@ -61,9 +62,18 @@ export default {
     },
     pieOpt () { return pieOption(this.rows.map((r) => ({ name: r.name, value: r.gen })), { legendRight: true }) }
   },
-  watch: { '$route': 'load' },
-  mounted () { this.load() },
+  watch: { '$route': 'syncRoute' },
+  mounted () { this.syncRoute() },
   methods: {
+    syncRoute () {
+      this.tab = (this.$route.meta && this.$route.meta.greenType) || 'pv'
+      this.load()
+    },
+    handleTab () {
+      const target = GREEN_ROUTES[this.tab]
+      if (target && target !== this.$route.path) this.$router.push(target).catch(() => {})
+      else this.load()
+    },
     load () { this.$post('php', 'upgrade/green_report', { ptype: this.ptype }).then((res) => { if (res.status === 200) this.d = res.data }) }
   }
 }

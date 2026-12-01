@@ -54,15 +54,55 @@ async function main () {
   check('登录背景即时加载与 cover', bg && bg.size === 'cover' && /bg1|data:image|jpg/.test(bg.image), bg)
   await ev(`(function(){var vm=document.querySelector('.login-warp').__vue__;vm.username='admin';vm.psw='123456';vm.yzm=window.__localApi.captcha();vm.submit();return 1})()`); await waitFor(`location.hash==='#/summarySituation'`)
   check('管理员登录', await ev('location.hash') === '#/summarySituation')
-  await send('Page.navigate', { url: BASE + '#/summarySituation' }); await waitFor(`!!document.querySelector('.slider-warp .menu-item')`)
-  for (let mod = 1; mod <= 11; mod++) { await ev(`(function(){var e=document.querySelectorAll('.slider-warp .menu-item')[${mod}];if(e)e.click();return 1})()`); await sleep(900) }
+  await send('Page.navigate', { url: BASE + '#/summarySituation' }); await waitFor(`document.querySelectorAll('.slider-warp .menu-item').length>=10`)
+  const headerAlign = await ev(`(function(){var h=document.querySelector('.header-warp').getBoundingClientRect();var r=document.querySelector('.rt-bar').getBoundingClientRect();var u=document.querySelector('.user-btn').getBoundingClientRect();return {viewport:window.innerWidth,headerRight:h.right,actionsRight:r.right,userRight:u.right,gap:h.right-r.right}})()`)
+  check('页头操作区与个人信息靠右对齐', headerAlign.gap >= 16 && headerAlign.gap <= 20 && headerAlign.userRight <= headerAlign.actionsRight && headerAlign.actionsRight <= headerAlign.viewport, headerAlign)
+  await ev(`window.__navRouteTable=document.querySelector('#app').__vue__.$store.state.permission.addRouters`)
+  const navShape = await ev(`(function(){return document.querySelector('#app').__vue__.$store.state.permission.addRouters.filter(function(r){return r.id&&r.children}).map(function(r){return {name:r.name,count:r.children.length}})})()`)
+  const expectedCounts = [6, 2, 5, 6, 3, 1, 6, 16, 3]
+  check('9 个一级模块与 48 个页面入口完整', navShape.length === 9 && navShape.every((r, i) => r.count === expectedCounts[i]) && navShape.reduce((n, r) => n + r.count, 0) === 48, navShape)
+  const moduleTargets = ['/electricityAnalysis', '/unitReport', '/energyQuota', '/electricityReport', '/reportManagement', '/dataEntry', '/greenMonitor', '/energyAnalysisPro', '/gateCranes']
+  const moduleResults = []
+  for (let mod = 1; mod <= 9; mod++) {
+    await ev(`(function(){var e=document.querySelectorAll('.slider-warp .menu-item')[${mod}];if(e)e.click();return 1})()`)
+    await waitFor(`location.hash==='#${moduleTargets[mod - 1]}'&&!!document.querySelector('.frame-box')&&document.querySelector('.frame-box').querySelectorAll('*').length>10`)
+    moduleResults.push(await ev(`(function(){var s=document.querySelector('.slider-warp .menu-item.selected');var h=document.querySelector('.subnav-heading span');return {hash:location.hash,selected:s&&s.innerText,module:h&&h.innerText}})()`))
+  }
+  check('9 个模块逐一进入正确落地页', moduleResults.every((r, i) => r.hash === '#' + moduleTargets[i] && r.selected && r.module), moduleResults)
+  check('路由表未随模块点击重建', await ev(`window.__navRouteTable===document.querySelector('#app').__vue__.$store.state.permission.addRouters`))
+  await go('/energyAnalysisPro')
+  const longNav = await ev(`(function(){var e=document.querySelector('.tag-scroll');var items=document.querySelectorAll('.tags-li');var last=items[items.length-1];if(e)e.scrollTop=e.scrollHeight;var r=last&&last.getBoundingClientRect();var p=e&&e.getBoundingClientRect();return {count:items.length,scrollable:e&&e.scrollHeight>e.clientHeight,last:last&&last.innerText,visible:r&&p&&r.bottom<=p.bottom+1}})()`)
+  check('能碳管理长菜单可滚动至末项', longNav.count === 16 && longNav.scrollable && /实时采集/.test(longNav.last) && longNav.visible, longNav)
+
+  await ev(`(function(){var items=document.querySelectorAll('.slider-warp .menu-item');[8,3,7,2].forEach(function(i){items[i].click()});return 1})()`)
+  await waitFor(`location.hash==='#/unitReport'&&!!document.querySelector('.frame-box .up-page')`); await sleep(500)
+  const rapid = await ev(`(function(){var s=document.querySelector('.slider-warp .menu-item.selected');var a=document.querySelector('.tags-li.active');return {hash:location.hash,selected:s&&s.innerText,page:a&&a.innerText}})()`)
+  check('快速交替点击以最后选择为准', rapid.hash === '#/unitReport' && /单位能耗/.test(rapid.selected) && /单位能耗分析/.test(rapid.page), rapid)
+
+  await send('Page.navigate', { url: BASE + '#/pvReport' }); await waitFor(`location.hash==='#/pvReport'&&!!document.querySelector('.frame-box .up-page')`)
+  await send('Page.reload', { ignoreCache: true }); await waitFor(`location.hash==='#/pvReport'&&!!document.querySelector('.frame-box .up-page')&&!!document.querySelector('.tags-li.active')`)
+  const refreshed = await ev(`(function(){var s=document.querySelector('.slider-warp .menu-item.selected');var a=document.querySelector('.tags-li.active');return {hash:location.hash,selected:s&&s.innerText,page:a&&a.innerText}})()`)
+  check('刷新后模块与页面定位保持正确', refreshed.hash === '#/pvReport' && /绿色能源/.test(refreshed.selected) && /光伏报表/.test(refreshed.page), refreshed)
+
+  await ev(`(function(){var app=document.querySelector('#app').__vue__;app.$router.push('/energyRank').catch(function(){});return 1})()`); await waitFor(`location.hash==='#/energyRank'&&!!document.querySelector('.frame-box .up-page')`)
+  await ev(`(function(){history.back();return 1})()`); await waitFor(`location.hash==='#/pvReport'&&!!document.querySelector('.frame-box .up-page')`)
+  await ev(`(function(){history.forward();return 1})()`); await waitFor(`location.hash==='#/energyRank'&&!!document.querySelector('.frame-box .up-page')`)
+  check('浏览器前进后退保持导航同步', await ev(`(function(){var s=document.querySelector('.slider-warp .menu-item.selected');var a=document.querySelector('.tags-li.active');return location.hash==='#/energyRank'&&/能碳管理/.test(s&&s.innerText)&&/能耗排名/.test(a&&a.innerText)})()`))
+
+  const greenRoutes = [['/pvReport', 'pv'], ['/windReport', 'wind'], ['/shorePowerReport', 'shore'], ['/chargingReport', 'charger'], ['/storageReport', 'storage']]
+  const greenResults = []
+  for (const [route, type] of greenRoutes) {
+    await go(route)
+    greenResults.push(await read(`return {hash:location.hash,tab:vm.tab,name:vm.cur.name}`))
+    check('绿电路由联动 ' + route, greenResults[greenResults.length - 1].tab === type, greenResults[greenResults.length - 1])
+  }
 
   const periods = [
     ['/energyAssess', 'upgrade/energy_assess', 'query'], ['/energyAnalysisPro', 'upgrade/energy_analysis', 'query'],
     ['/energyRank', 'upgrade/rank', 'self'], ['/unitReport', 'upgrade/unit_report', 'query'],
     ['/companyReport', 'upgrade/company_report', 'self'], ['/deviceReport', 'upgrade/device_report', 'self'],
     ['/lossReport', 'upgrade/loss_report', 'self'], ['/carbonAccount', 'upgrade/carbon_summary', 'query'],
-    ['/carbonDecompose', 'upgrade/carbon_decompose', 'query'], ['/greenReport', 'upgrade/green_report', 'self']
+    ['/carbonDecompose', 'upgrade/carbon_decompose', 'query'], ['/pvReport', 'upgrade/green_report', 'self']
   ]
   for (const [route, api, holder] of periods) {
     await go(route); errors.length = 0
@@ -141,6 +181,17 @@ async function main () {
   const conflict = await read(`var c=vm.cols[0];vm.form={date:c.date,key:'day',letter:c.night};vm.saveEdit(c.night);return {msg:document.querySelector('.el-message')&&document.querySelector('.el-message').innerText}`); await sleep(250)
   const conflictMsg = await ev(`(function(){var list=document.querySelectorAll('.el-message');var e=list[list.length-1];return e?e.innerText:''})()`)
   check('排班连续值班拦截', /不可/.test(conflictMsg), conflictMsg)
+
+  await ev(`(function(){var app=document.querySelector('#app').__vue__;app.$router.push('/energyScreen').catch(function(){});return 1})()`)
+  await waitFor(`location.hash==='#/energyScreen'&&!!document.querySelector('.energy-screen')`); await sleep(1800)
+  const screen = await read(`return {ptype:vm.ptype,columns:document.querySelectorAll('.screen-column').length,devices:vm.devices.total,facilities:vm.facilities.length,tiles:document.querySelectorAll('.map-content .tile').length,charts:document.querySelectorAll('.map-content canvas').length}`)
+  check('能源大屏三栏、地图与同源数据', screen.ptype === 'year' && screen.columns === 3 && screen.devices === 228 && screen.facilities === 5 && screen.tiles > 0 && screen.charts > 0, screen)
+  await read(`delete window.__localApi.calls['upgrade/energy_screen'];vm.changePeriod('day');return 1`); await sleep(650)
+  const screenDay = await read(`return {ptype:vm.ptype,call:window.__localApi.calls['upgrade/energy_screen'].params,points:vm.d.energyTrend.x.length}`)
+  check('能源大屏日周期联动', screenDay.ptype === 'day' && screenDay.call.ptype === 'day' && screenDay.points === 24, screenDay)
+  await read(`vm.goHome();return 1`); await waitFor(`location.hash==='#/summarySituation'&&!!document.querySelector('.energy-screen-btn')`)
+  await ev(`(function(){document.querySelector('.energy-screen-btn').click();return 1})()`); await waitFor(`location.hash==='#/energyScreen'&&!!document.querySelector('.energy-screen')`)
+  check('能源大屏返回首页与页头入口', await ev('location.hash') === '#/energyScreen')
 
   check('交互过程无脚本异常', errors.length === 0, errors.slice(0, 4))
   check('交互过程无网络失败', netFail.length === 0, netFail.slice(0, 4))
