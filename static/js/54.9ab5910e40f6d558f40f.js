@@ -1,2 +1,0 @@
-webpackJsonp([54],{kIJj:function(e,t,n){"use strict";Object.defineProperty(t,"__esModule",{value:!0});var a=n("U1ZY"),i={name:"electricityAnalysis",components:{analysisPage:a.a},data:function(){return{electricity:"1"}}},r={render:function(){var e=this.$createElement,t=this._self._c||e;return t("analysis-page",{attrs:{type:this.electricity}})},staticRenderFns:[]},s=r;var c=n("VU/8"),l=function(e){n("yv2E")},u=c(i,s,!1,l,"data-v-24f1b2a6",null);t.default=u.exports},yv2E:function(e,t){}});
-//# sourceMappingURL=54.9ab5910e40f6d558f40f.js.map
