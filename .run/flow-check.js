@@ -10,7 +10,8 @@ const ROOT = path.resolve(__dirname, '..')
 const DIST = path.join(ROOT, 'dist')
 const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
 const PORT = 8300 + Math.floor(Math.random() * 100)
-const BASE = `http://127.0.0.1:${PORT}/`
+const LIVE = process.env.LIVE_URL || ''
+const BASE = LIVE || `http://127.0.0.1:${PORT}/`
 const CDP_PORT = 9700 + Math.floor(Math.random() * 200)
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sa_embed_'))
 const get = (u) => new Promise((r, j) => { const q = http.request(u, { method: 'PUT' }, (s) => { let b = ''; s.on('data', (d) => b += d); s.on('end', () => r(b)) }); q.on('error', j); q.end() })
@@ -32,7 +33,7 @@ const server = http.createServer((req, res) => {
 })
 
 async function main () {
-  await new Promise(r => server.listen(PORT, '127.0.0.1', r))
+  if (!LIVE) await new Promise(r => server.listen(PORT, '127.0.0.1', r))
   const chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage', '--no-first-run',
     '--user-data-dir=' + tmp, '--window-size=1920,1080', '--remote-debugging-port=' + CDP_PORT,
     '--host-resolver-rules=MAP *.baidu.com 127.0.0.1:9, MAP ove-idrip.com 127.0.0.1:9, MAP testtsg.ove-idrip.com 127.0.0.1:9, MAP 172.16.175.101 127.0.0.1:9',
@@ -108,6 +109,6 @@ async function main () {
   console.log(JSON.stringify({ BASE, loginHash, dash, clicked, backHash,
     errors: errors.slice(0, 8), errorCount: errors.length, netFail: netFail.slice(0, 6), netFailCount: netFail.length }, null, 2))
   try { chrome.kill() } catch (e) { }
-  server.close()
+  if (!LIVE) server.close()
 }
-main().catch(e => { console.error('FAIL', e); try { server.close() } catch (x) { } process.exit(1) })
+main().catch(e => { console.error('FAIL', e); try { if (!LIVE) server.close() } catch (x) { } process.exit(1) })
