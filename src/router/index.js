@@ -522,6 +522,14 @@ export const constantRouterMap = [
     type: 'layout'
   },
   {
+    path: '/dashboard',
+    meta: {title: '智慧能源综合管控平台', noCache: true},
+    component: resolve => require(['../pages/energyScreenEmbed.vue'], resolve),
+    hidden: true,
+    children: [],
+    type: 'layout'
+  },
+  {
     path: '/login',
     meta: {title: '登录', noCache: true}, component: resolve => require(['../pages/login.vue'], resolve),
     hidden: true,

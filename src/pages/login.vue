@@ -148,7 +148,7 @@ export default {
           setSession('ove_session', response.data.ove_session)
           setSession('isPersistUser', response.data.is_persist_pwd)
           setSession('company_name', response.data.company_name)
-          this.$router.push('/summarySituation').catch(err => err)
+          this.$router.push('/dashboard').catch(err => err)
         } else {
           this.$message.error(response.msg || '登录失败，请检查账号信息')
           this.yzm = ''

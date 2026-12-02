@@ -75,7 +75,7 @@ export default {
       screenfull.toggle()
     },
     openEnergyScreen () {
-      this.$router.push('/energyScreen').catch(() => {})
+      this.$router.push('/dashboard').catch(() => {})
     },
     onSettingBtn (val) {
       if (val === 'updatePwd') this.showFlag = true

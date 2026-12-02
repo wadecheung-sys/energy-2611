@@ -16,11 +16,22 @@ router.beforeEach(function (to, from, next) {
   }
 
   if (to.path === '/login' || to.path === '/') {
-    next({ path: '/summarySituation' });
+    next({ path: '/dashboard' });
     return;
   }
 
   const loadedMenu = store.state.permission && store.state.permission.loadMenus;
+  // 登录后默认落地大屏：与首页同样按 home 模式初始化菜单，避免 applyModuleContext 找不到模块
+  if (to.path === '/dashboard') {
+    setSession('curModelChildren', '[]');
+    if (loadedMenu) {
+      setSession('curModelId', 'home');
+      next();
+    } else {
+      loadMenus(next, to, 'home');
+    }
+    return;
+  }
   if (to.fullPath === '/summarySituation') {
     setSession('curModelChildren', '[]');
     if (loadedMenu) {

@@ -1,0 +1,1 @@
+var e=``+new URL(`34-DRM0-GmA.png`,import.meta.url).href;export{e as default};

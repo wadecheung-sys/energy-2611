@@ -21,9 +21,12 @@
     <div class="right">
       <div class="rightDate">
         <span class="time-text">{{ dateTime }}</span>
-        <Theme></Theme>
+        <button type="button" class="backend-btn" @click="goBackend">
+          <span class="backend-icon">▣</span><span>进入后台</span>
+        </button>
         <fullscreen></fullscreen>
       </div>
+      <div v-if="hint" class="backend-hint">{{ hint }}</div>
     </div>
   </div>
 </template>
@@ -33,7 +36,6 @@ import liuguang from "./liuguang/index.vue";
 import piaodai from "./piaodai/index.vue";
 import zhuangshi from "./zhuangshi/index.vue";
 import fullscreen from "./fullscreen/index.vue";
-import Theme from "@/components/Theme/index.vue";
 import { screenState, setPeriod, PERIOD_LABELS } from "@/data/energy.js";
 
 export default {
@@ -44,7 +46,6 @@ export default {
     piaodai,
     zhuangshi,
     fullscreen,
-    Theme,
   },
 
   props: {
@@ -58,6 +59,8 @@ export default {
     return {
       dateTime: "",
       timer: null,
+      hint: "",
+      hintTimer: null,
       periodLabels: PERIOD_LABELS,
     };
   },
@@ -75,6 +78,21 @@ export default {
   methods: {
     pick(p) {
       setPeriod(p);
+    },
+    // 大屏嵌入后台系统时，通知父页面跳到业务首页；独立打开时给出降级提示
+    goBackend() {
+      const admin = new URLSearchParams(window.location.search).get("admin");
+      if (window.parent !== window) {
+        window.parent.postMessage({ type: "energy:enter-backend" }, "*");
+        return;
+      }
+      if (admin) {
+        window.location.href = admin;
+        return;
+      }
+      this.hint = "请在系统内打开大屏后使用「进入后台」";
+      clearTimeout(this.hintTimer);
+      this.hintTimer = setTimeout(() => { this.hint = ""; }, 2800);
     },
     updateTime() {
       const now = new Date();
@@ -97,6 +115,7 @@ export default {
     if (this.timer) {
       clearInterval(this.timer);
     }
+    clearTimeout(this.hintTimer);
   },
 };
 </script>
@@ -190,6 +209,44 @@ export default {
     height: 24px;
     position: absolute;
     right: 0;
+  }
+
+  .backend-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 10px;
+    padding: 4px 12px;
+    font-family: DingTalkJinBuTi, sans-serif;
+    font-size: 14px;
+    letter-spacing: 1px;
+    color: #e6f8ff;
+    white-space: nowrap;
+    background: linear-gradient(90deg, rgba(12, 62, 118, .9), rgba(10, 45, 88, .75));
+    border: 1px solid rgba(90, 190, 245, .65);
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all .18s ease;
+    &:hover {
+      color: #fff;
+      border-color: #67d6ff;
+      box-shadow: 0 0 12px rgba(64, 190, 255, .55);
+    }
+    .backend-icon { font-size: 13px; color: #5fd0ff; }
+  }
+
+  .backend-hint {
+    position: absolute;
+    top: 34px;
+    right: 0;
+    padding: 6px 12px;
+    font-size: 12px;
+    color: #cdeeff;
+    white-space: nowrap;
+    background: rgba(6, 30, 58, .92);
+    border: 1px solid rgba(90, 190, 245, .55);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .45);
+    pointer-events: none;
   }
 
   .title {
