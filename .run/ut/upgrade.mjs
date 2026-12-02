@@ -1269,6 +1269,88 @@ const H = {
       yoy: generationYoy,
       carbon: generation.map((v) => r2(v * 10000 / 1000 * greenFactor))
     }
+    // ---- 新版驾驶舱增量字段：折标透明、绿电含外购、周期粒度、双主线总览 ----
+    // 外购绿电：计入绿电供应构成，不计入自发电量与装机容量，减排单列不重复折算。
+    const PURCHASED_YEAR = 860000
+    const purchasedPeriod = periodValue(PURCHASED_YEAR, 'purchased_green', ptype)
+    const energyFactorLabel = {
+      elec: '0.1229 kgce/kWh', water: '0.2571 kgce/t', gas: '1.2143 kgce/m³',
+      oil: '柴油 1.4571 / 汽油 1.4714 kgce/L'
+    }
+    const energyBars = home.items.map((i) => Object.assign({}, i, {
+      factorLabel: energyFactorLabel[i.key] || '',
+      caption: i.value + ' ' + i.unit + ' × 折标系数 → ' + i.tce + ' tce（占比 ' + i.ratio + '%）'
+    }))
+    const GC_COLORS = [
+      { color1: '#3ce0b0', color2: '#0f8f78' },
+      { color1: '#48d8f0', color2: '#1670a8' },
+      { color1: '#8fd66a', color2: '#3f8f3c' },
+      { color1: '#f5c95b', color2: '#c07d1c' },
+      { color1: '#8fa8f5', color2: '#4a56ad' },
+      { color1: '#ff9d6b', color2: '#c0502a' }
+    ]
+    const gcRows = green.keys.map((item, i) => ({
+      key: item.key, name: item.name, value: r2(green.rows[i].gen),
+      basis: green.rows[i].carbonBasis, self: true
+    }))
+    gcRows.push({
+      key: 'purchase', name: '外购绿电', value: r2(purchasedPeriod.value),
+      basis: '计入绿电供应构成；不计自发电量与装机容量；减排单列不重复折算', self: false
+    })
+    const gcTotal = sum(gcRows.map((x) => x.value))
+    const greenComposition = gcRows.map((x, i) => Object.assign(x, {
+      ratio: r2(x.value / Math.max(0.01, gcTotal) * 100),
+      color1: GC_COLORS[i].color1, color2: GC_COLORS[i].color2
+    }))
+    const greenSupply = {
+      total: r2(gcTotal), unit: 'kWh',
+      self: r2(sum(gcRows.filter((x) => x.self).map((x) => x.value))),
+      purchased: r2(purchasedPeriod.value),
+      purchasedRatio: r2(purchasedPeriod.value / Math.max(0.01, gcTotal) * 100),
+      basis: '自发绿电 + 外购绿电构成供应总量；清洁率沿用碳核算同源口径'
+    }
+    // 分类绿电产能随日 / 月 / 年切换粒度（日 24h、月 30d、年 12 月），与用能趋势对称。
+    const greenTrendByPeriod = {}
+    green.keys.concat([{ key: 'purchase', name: '外购绿电' }]).forEach((item) => {
+      const s = periodSeries(item.key === 'purchase' ? PURCHASED_YEAR : GREEN[item.key].year, 'screen_gp_' + item.key, ptype)
+      greenTrendByPeriod[item.key] = {
+        name: item.name, x: s.x,
+        generation: s.cur.map((v) => r2(v / 10000)),
+        prev: s.prev.map((v) => r2(v / 10000)),
+        yoy: s.cur.map((v, j) => r2((v - s.prev[j]) / Math.max(0.01, s.prev[j]) * 100))
+      }
+    })
+    const axis = {
+      type: ptype,
+      x: energyTrendByType.total.x,
+      name: ptype === 'day' ? '24 小时' : ptype === 'month' ? '当月每日' : '全年每月'
+    }
+    // 中栏通栏总览：能耗（tce）与绿电（万kWh）同框，当期柱 + 同期面积，共用周期轴。
+    const ovEnergy = periodSeries(totalTceAnnual, 'screen_ov_energy', ptype)
+    const ovGreen = periodSeries(GREEN.pv.year + GREEN.wind.year, 'screen_ov_green', ptype)
+    const overviewTrend = {
+      x: ovEnergy.x,
+      energy: { cur: ovEnergy.cur.map((v) => r2(v)), prev: ovEnergy.prev.map((v) => r2(v)), unit: 'tce' },
+      green: { cur: ovGreen.cur.map((v) => r2(v / 10000)), prev: ovGreen.prev.map((v) => r2(v / 10000)), unit: '万kWh' }
+    }
+    // 设施明细四列同屏（日 / 月 / 年 / 累计），另列外购绿电，切换之外也能横向比较。
+    const greenFacilities = greenFacilityStats.map((f) => ({
+      key: f.key, name: f.name, day: f.yesterday, month: f.month, year: f.year,
+      cumulative: f.cumulative, output: f.output, basis: '自有设施'
+    }))
+    greenFacilities.push({
+      key: 'purchase', name: '外购绿电',
+      day: r2(periodValue(PURCHASED_YEAR, 'purchased_green', 'day').value),
+      month: r2(periodValue(PURCHASED_YEAR, 'purchased_green', 'month').value),
+      year: r2(periodValue(PURCHASED_YEAR, 'purchased_green', 'year').value),
+      cumulative: PURCHASED_YEAR, output: 0, basis: '外购采购'
+    })
+    const kpis = [
+      { label: '综合能耗', value: r2(analysis.summary.elec), unit: '万kWh' },
+      { label: '清洁能源使用率', value: r2(carbon.greenRate), unit: '%' },
+      { label: '绿电总发电量', value: totalGeneration, unit: 'kWh' },
+      { label: '等效植树', value: greenOverview.trees, unit: greenOverview.treesUnit }
+    ]
     const mapAssets = [
       { label: '装机容量', value: capacityKw, unit: 'kW' },
       { label: '充电桩', value: GREEN.charger.count, unit: '个' },
@@ -1306,15 +1388,23 @@ const H = {
         byType: deviceState.byType
       },
       energyMix: home.items,
+      energyBars,
       energyTrendByType,
+      axis,
+      overviewTrend,
+      kpis,
       assessment,
       forecast,
       carbonTrend: carbon.series,
       warningDevices,
       mapAssets,
       greenOverview,
+      greenComposition,
+      greenSupply,
+      greenFacilities,
       greenTrend,
       greenTrendByType,
+      greenTrendByPeriod,
       energyTrend: analysis.series,
       green: {
         list: green.rows,

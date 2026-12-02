@@ -25,3 +25,6 @@ debug.log
 
 # 本地旧构建产物备份
 .run/dist_*/
+
+# 林业模板解压源（仅本地参考，不入库）
+.run/forestry_template_ref/

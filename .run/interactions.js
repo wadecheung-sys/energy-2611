@@ -195,6 +195,81 @@ async function main () {
   await ev(`(function(){var s=document.querySelector('.warning-select');s.value=String(${JSON.stringify(secondWarningId)});s.dispatchEvent(new Event('change'));return 1})()`); await sleep(300)
   const switchedWarning = await read(`return {id:vm.warningId,device:vm.selectedWarning&&vm.selectedWarning.device,actual:vm.selectedWarning&&vm.selectedWarning.actual,target:vm.selectedWarning&&vm.selectedWarning.target}`)
   check('多台超标设备下拉切换', String(switchedWarning.id) === String(secondWarningId) && switchedWarning.device && switchedWarning.actual > switchedWarning.target, switchedWarning)
+
+  // ---- 模板骨架大屏：不对称布局、双主线、绿电构成联动、日月年三层、动效分流 ----
+  const skeleton = await read(`return (function(){
+    var cols=document.querySelectorAll('.screen-column');
+    var w=[].map.call(cols,function(c){return Math.round(c.getBoundingClientRect().width)});
+    var L=document.querySelector('.left-column').innerText;
+    var R=document.querySelector('.right-column').innerText;
+    return {
+      widths:w, asymmetric:w[1]>w[0]*1.5&&w[1]>w[2]*1.5,
+      leftEnergy:/分类用能构成/.test(L)&&/分类用能趋势/.test(L)&&/能耗预警/.test(L)&&/折标系数/.test(L),
+      leftNoGreen:!/绿电构成/.test(L)&&!/绿电产能/.test(L),
+      rightGreen:/绿电构成/.test(R)&&/分类绿电产能/.test(R)&&/绿电设施明细/.test(R),
+      rightNoEnergy:!/分类用能构成/.test(R)&&!/能耗预警/.test(R),
+      rings:document.querySelectorAll('.green-ring-wrap').length,
+      ringInRight:!!document.querySelector('.right-column .green-ring-wrap'),
+      bars:document.querySelectorAll('.energy-bar-row').length,
+      kpis:vm.kpis.length,
+      overview:!!document.querySelector('.center-column .overview-panel'),
+      mapTree:!!document.querySelector('.map-tree .screen-frames')
+    };
+  })()`)
+  check('模板骨架：24/52/24 不对称与左右双主线聚合',
+    skeleton.asymmetric && skeleton.leftEnergy && skeleton.leftNoGreen && skeleton.rightGreen &&
+    skeleton.rightNoEnergy && skeleton.rings === 1 && skeleton.ringInRight && skeleton.bars === 4 &&
+    skeleton.kpis === 4 && skeleton.overview && skeleton.mapTree, skeleton)
+
+  const greenMix = await read(`return (function(){
+    var c=vm.greenComposition;
+    var t=c.reduce(function(a,x){return a+(Number(x.value)||0)},0);
+    return {n:c.length, keys:c.map(function(x){return x.key}), total:Math.round(t*100)/100,
+      supply:vm.greenSupply.total, self:vm.greenSupply.self, purchased:vm.greenSupply.purchased,
+      basis:vm.greenSupply.basis, legend:document.querySelectorAll('.green-legend li').length,
+      vis:vm.visibleComposition.length,
+      sumRatio:Math.round(vm.visibleComposition.reduce(function(a,x){return a+x.displayRatio},0))};
+  })()`)
+  check('绿电构成：6 类含外购、供应总量自洽与口径注记',
+    greenMix.n === 6 && greenMix.keys.indexOf('purchase') > -1 && Math.abs(greenMix.total - greenMix.supply) < 0.05 &&
+    Math.abs(greenMix.self + greenMix.purchased - greenMix.supply) < 0.05 && /外购/.test(greenMix.basis) &&
+    greenMix.legend === 6 && greenMix.vis === 6 && greenMix.sumRatio >= 99 && greenMix.sumRatio <= 101, greenMix)
+
+  await ev(`(function(){document.querySelectorAll('.green-legend li')[0].click();return 1})()`); await sleep(260)
+  const mixHidden = await read(`return {hidden:vm.hiddenKeys.length,vis:vm.visibleComposition.length,sum:Math.round(vm.visibleComposition.reduce(function(a,x){return a+x.displayRatio},0)),rows:document.querySelectorAll('.green-legend li.is-hidden').length}`)
+  await ev(`(function(){var e=document.querySelector('.green-legend li.is-hidden');if(e)e.click();return 1})()`); await sleep(260)
+  const mixRestored = await read(`return {hidden:vm.hiddenKeys.length,vis:vm.visibleComposition.length}`)
+  check('绿电构成图例可点击筛选并按可见项重算占比',
+    mixHidden.hidden === 1 && mixHidden.vis === 5 && mixHidden.sum >= 99 && mixHidden.sum <= 101 &&
+    mixHidden.rows === 1 && mixRestored.hidden === 0 && mixRestored.vis === 6, { mixHidden, mixRestored })
+
+  const periodLayers = await read(`return (function(){
+    var h=document.querySelector('.facility-th');
+    return {ptype:vm.ptype,axis:vm.axis.name,ePoints:vm.d.energyTrendByType.total.x.length,
+      gPoints:vm.greenTrendByPeriod.pv.x.length,ovPoints:vm.overviewTrend.x.length,
+      rows:document.querySelectorAll('.facility-tr').length,head:h?h.innerText.replace(/\\s+/g,''):''};
+  })()`)
+  await read(`delete window.__localApi.calls['upgrade/energy_screen'];vm.changePeriod('month');return 1`); await sleep(650)
+  const monthLayer = await read(`return {ptype:vm.ptype,axis:vm.axis.name,points:vm.d.energyTrendByType.total.x.length,green:vm.greenTrendByPeriod.pv.x.length,call:window.__localApi.calls['upgrade/energy_screen'].params.ptype}`)
+  await read(`delete window.__localApi.calls['upgrade/energy_screen'];vm.changePeriod('year');return 1`); await sleep(650)
+  const yearLayer = await read(`return {ptype:vm.ptype,axis:vm.axis.name,points:vm.d.energyTrendByType.total.x.length,green:vm.greenTrendByPeriod.pv.x.length,call:window.__localApi.calls['upgrade/energy_screen'].params.ptype}`)
+  check('日月年三层：X 轴粒度、四列同屏明细与全局周期联动',
+    periodLayers.ptype === 'day' && periodLayers.ePoints === 24 && periodLayers.gPoints === 24 &&
+    periodLayers.ovPoints === 24 && /日月年累计/.test(periodLayers.head) && periodLayers.rows === 7 &&
+    monthLayer.call === 'month' && monthLayer.points > 20 && monthLayer.points < 32 && monthLayer.green === monthLayer.points &&
+    yearLayer.call === 'year' && yearLayer.points === 12 && yearLayer.green === 12,
+    { periodLayers, monthLayer, yearLayer })
+
+  const motion = await read(`return (function(){
+    return {heavy:vm.heavyMotion,step:vm.frameStep,video:!!document.querySelector('.screen-video'),
+      frames:document.querySelectorAll('canvas.screen-frames').length,
+      tree:!!document.querySelector('.map-tree canvas'),crystal:!!document.querySelector('.green-ring-art canvas')};
+  })()`)
+  check('动效分流：本地全量 / 线上轻量，素材与数据解耦',
+    motion.tree && motion.crystal &&
+    (motion.heavy ? (motion.video && motion.frames === 7 && motion.step === 1)
+                  : (!motion.video && motion.frames === 3 && motion.step === 3)), motion)
+
   await read(`vm.goHome();return 1`); await waitFor(`location.hash==='#/summarySituation'&&!!document.querySelector('.energy-screen-btn')`)
   await ev(`(function(){document.querySelector('.energy-screen-btn').click();return 1})()`); await waitFor(`location.hash==='#/energyScreen'&&!!document.querySelector('.energy-screen')`)
   check('能源大屏返回首页与页头入口', await ev('location.hash') === '#/energyScreen')
