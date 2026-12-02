@@ -1,0 +1,117 @@
+// v5 业务内容验收：导航顺序、内容页渲染（KPI/ECharts/表格）、周期联动、禁用词、0 异常
+const { spawn } = require('child_process')
+const http = require('http')
+const fs = require('fs')
+const os = require('os')
+const path = require('path')
+
+const ROOT = path.resolve(__dirname, '..')
+const URL = process.env.APP_URL || 'http://127.0.0.1:9725/'
+const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+const port = 9700 + Math.floor(Math.random() * 200)
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sa_content_'))
+const get = u => new Promise((r, j) => { const q = http.request(u, { method: 'PUT' }, s => { let b = ''; s.on('data', d => b += d); s.on('end', () => r(b)) }); q.on('error', j); q.end() })
+const sleep = ms => new Promise(r => setTimeout(r, ms))
+const errors = []
+const netFail = []
+
+const PAGES = [
+  ['analysis/comprehensive', '综合能耗分析'],
+  ['collection/water', '水实时采集'],
+  ['collection/meters', '重点能耗设备实时电表数'],
+  ['dual-carbon/emission', '碳排放'],
+  ['reports/company', '公司报表'],
+  ['meter/data', '水电表数据'],
+  ['saving/report', '节能评估报告'],
+  ['system/report', '报表管理'],
+  ['system/logs', '操作记录']
+]
+const BANNED = ['演示', 'mock', '模拟', '样例', '原型', 'demo', '假数据', '测试数据', '仅供']
+
+async function main () {
+  const chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage', '--no-first-run',
+    '--user-data-dir=' + tmp, '--window-size=1920,1080', '--remote-debugging-port=' + port, 'about:blank'],
+    { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, detached: true })
+  setTimeout(() => { try { chrome.kill() } catch (e) {} process.exit(2) }, 180000).unref()
+  let t = null
+  for (let i = 0; i < 40 && !t; i++) { await sleep(250); try { t = JSON.parse(await get('http://127.0.0.1:' + port + '/json/new?about:blank')) } catch (e) {} }
+  const ws = new WebSocket(t.webSocketDebuggerUrl)
+  await new Promise((r, j) => { ws.onopen = r; ws.onerror = j })
+  let id = 0; const pend = new Map()
+  ws.onmessage = m => {
+    const d = JSON.parse(m.data)
+    if (d.id && pend.has(d.id)) { pend.get(d.id)(d); pend.delete(d.id); return }
+    const p = d.params || {}
+    if (d.method === 'Runtime.exceptionThrown') errors.push('EXCEPTION: ' + ((p.exceptionDetails.exception && p.exceptionDetails.exception.description) || p.exceptionDetails.text || '').split('\n')[0].slice(0, 180))
+    if (d.method === 'Runtime.consoleAPICalled' && p.type === 'error') errors.push('CONSOLE.error: ' + p.args.map(a => a.value || a.description || '').join(' ').slice(0, 180))
+    if (d.method === 'Network.loadingFailed') netFail.push(p.errorText || '')
+  }
+  const send = (method, params = {}) => new Promise(r => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })) })
+  const ev = async expression => {
+    const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })
+    if (r.result && r.result.exceptionDetails) return { __err: r.result.exceptionDetails.text }
+    return r.result.result.value
+  }
+  const shot = async name => {
+    const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })
+    fs.writeFileSync(path.join(ROOT, '.run', name), Buffer.from(r.result.data, 'base64'))
+  }
+  const go = async (hash, wait = 900) => { await ev(`location.hash = '#${hash}'`); await sleep(wait) }
+
+  await send('Page.enable'); await send('Runtime.enable')
+  await send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false })
+  await send('Page.navigate', { url: URL })
+  for (let i = 0; i < 60; i++) {
+    await sleep(700)
+    if (await ev("Boolean(document.body && document.body.innerText.includes('智慧能源综合管控平台'))") === true) break
+  }
+  await sleep(900)
+
+  const dark = await ev("document.documentElement.className")
+  const menu = await ev("Array.from(document.querySelectorAll('.n-submenu')).map(e=>e.textContent.trim().split('\\n')[0])")
+  const lastTwo = menu.slice(-2).map(x => x.slice(0, 12))
+  console.log('htmlClass=', dark, 'submenus=', menu.length, 'lastTwo=', lastTwo.join(' | '))
+
+  let okCount = 0
+  for (const [hash, title] of PAGES) {
+    await go('/' + hash)
+    const r = await ev(`(() => {
+      const t = document.body.innerText;
+      return {
+        title: t.includes(${JSON.stringify(title)}),
+        kpis: document.querySelectorAll('.biz-kpi-value').length,
+        canvas: document.querySelectorAll('.biz-chart canvas').length,
+        rows: document.querySelectorAll('.n-data-table-tr').length,
+        note: t.includes('数据口径沿用既有业务层'),
+        banned: ${JSON.stringify(BANNED)}.filter(w => t.includes(w))
+      };
+    })()`)
+    const ok = r.title && r.kpis > 0 && r.canvas > 0 && r.rows > 1 && r.note && r.banned.length === 0
+    if (ok) okCount++
+    console.log(`  ${ok ? 'OK ' : 'BAD'} ${hash.padEnd(28)} kpis=${r.kpis} canvas=${r.canvas} rows=${r.rows} title=${r.title} note=${r.note} banned=${r.banned.join(',') || '-'}`)
+    if (hash === 'analysis/comprehensive') await shot('content-energy.png')
+    if (hash === 'system/report') await shot('content-system.png')
+  }
+  console.log('contentPagesOK=', okCount, '/', PAGES.length)
+
+  // 周期联动：日/月/年切换后图表指纹或 KPI 数值变化
+  await go('/analysis/comprehensive')
+  const before = await ev("document.querySelector('.biz-kpi-value')?.textContent + '|' + (document.querySelector('.biz-chart canvas')?.toDataURL().slice(0,120) || '')")
+  await ev("[...document.querySelectorAll('.n-radio-button')].find(e=>e.textContent.trim()==='月')?.click()")
+  await sleep(1100)
+  const after = await ev("document.querySelector('.biz-kpi-value')?.textContent + '|' + (document.querySelector('.biz-chart canvas')?.toDataURL().slice(0,120) || '')")
+  console.log('periodSwitchChanged=', before !== after)
+
+  // 未配置页面保持原状
+  await go('/dashboard/green')
+  const dash = await ev("document.body.innerText.includes('当前阶段仅还原导航结构') && document.body.innerText.includes('绿电模块')")
+  await go('/other/company-energy')
+  const other = await ev("document.body.innerText.includes('后续还原索引') && document.querySelectorAll('.n-tag').length > 0")
+  console.log('dashboardUntouched=', dash, 'otherIndexKept=', other)
+
+  console.log('errors=', errors.length, errors.slice(0, 5))
+  console.log('netFail=', netFail.length, netFail.slice(0, 3))
+  try { chrome.kill() } catch (e) {}
+  process.exit(errors.length ? 1 : 0)
+}
+main().catch(e => { console.error('FAIL', e.message); process.exit(1) })

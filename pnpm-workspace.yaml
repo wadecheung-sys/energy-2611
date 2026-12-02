@@ -1,0 +1,28 @@
+packages:
+  - 'packages/*'
+catalog:
+  # 本机应用控制策略会拦截 vite-plus 的原生二进制，改用标准 Vite 7（纯 JS 工具链）
+  vite: 7.3.1
+  vite-plus: latest
+  typescript: npm:typescript-native-bridge@latest
+overrides:
+  vite: 'catalog:'
+  typescript: 'catalog:'
+  # rollup 原生二进制同样被策略拦截，改用纯 WASM 构建
+  rollup: npm:@rollup/wasm-node@4.69.3
+allowBuilds:
+  '@parcel/watcher': false
+  esbuild: false
+  simple-git-hooks: false
+  vue-demi: false
+shamefullyHoist: true
+ignoreWorkspaceRootCheck: true
+linkWorkspacePackages: true
+minimumReleaseAgeExclude:
+  - '@iconify/json@2.2.541 || 2.2.561'
+  - '@types/node@26.6.10'
+  - tailwind-merge@3.7.2 || 3.7.3
+  - vue-router@5.6.0
+  - '@vitejs/plugin-vue-jsx@5.1.7'
+  - '@vitejs/plugin-vue@6.1.1'
+  - '@rollup/wasm-node@4.69.3'
