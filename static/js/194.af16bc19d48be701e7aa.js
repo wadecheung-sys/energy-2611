@@ -1,2 +1,0 @@
-webpackJsonp([194],{Yd2V:function(e,t){},rYf5:function(e,t,a){"use strict";Object.defineProperty(t,"__esModule",{value:!0});var n={render:function(){var e=this.$createElement,t=this._self._c||e;return t("div",{staticClass:"electricSafety"},[t("el-row",{staticClass:"img_wrap"},[t("div",{staticClass:"img_box"})])],1)},staticRenderFns:[]},r=n;var i=a("VU/8"),s=function(e){a("Yd2V")},c=i({name:"electricSafety",data:function(){return{}}},r,!1,s,"data-v-2eb551e1",null);t.default=c.exports}});
-//# sourceMappingURL=194.af16bc19d48be701e7aa.js.map

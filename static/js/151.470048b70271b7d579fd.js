@@ -1,2 +1,0 @@
-webpackJsonp([151],{wucu:function(t,e,n){"use strict";Object.defineProperty(e,"__esModule",{value:!0});var a={render:function(){var t=this.$createElement,e=this._self._c||t;return e("div",{staticClass:"buildingIndex"},[e("el-row",{staticClass:"img_wrap"},[e("div",{staticClass:"img_box"})])],1)},staticRenderFns:[]},i=a;var s=n("VU/8"),r=function(t){n("y/zk")},u=s({name:"buildingIndex",data:function(){return{}}},i,!1,r,"data-v-9aa7d302",null);e.default=u.exports},"y/zk":function(t,e){}});
-//# sourceMappingURL=151.470048b70271b7d579fd.js.map

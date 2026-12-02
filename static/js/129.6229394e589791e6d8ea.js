@@ -1,0 +1,2 @@
+webpackJsonp([129],{"1r4l":function(e,t,n){"use strict";Object.defineProperty(t,"__esModule",{value:!0});var a=n("U1ZY"),r={name:"waterAnalysis",components:{analysisPage:a.a},data:function(){return{electricity:"5"}}},c={render:function(){var e=this.$createElement,t=this._self._c||e;return t("analysis-page",{attrs:{type:this.electricity}})},staticRenderFns:[]},s=c;var i=n("VU/8"),l=function(e){n("IcRT")},u=i(r,s,!1,l,"data-v-fc5e340a",null);t.default=u.exports},IcRT:function(e,t){}});
+//# sourceMappingURL=129.6229394e589791e6d8ea.js.map

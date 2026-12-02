@@ -1,0 +1,1 @@
+var e=``+new URL(`35-Dlc_zzkX.png`,import.meta.url).href;export{e as default};

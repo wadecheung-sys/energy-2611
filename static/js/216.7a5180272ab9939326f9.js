@@ -1,0 +1,2 @@
+webpackJsonp([216],{"+G/W":function(e,t,n){"use strict";Object.defineProperty(t,"__esModule",{value:!0});var r=n("FSsh"),a={name:"gasReport",components:{reportTemplate:r.a},data:function(){return{gas:"3"}}},s={render:function(){var e=this.$createElement,t=this._self._c||e;return t("report-template",{attrs:{type:this.gas}})},staticRenderFns:[]},o=s;var c=n("VU/8"),u=function(e){n("zQ6K")},i=c(a,o,!1,u,"data-v-13697ebb",null);t.default=i.exports},zQ6K:function(e,t){}});
+//# sourceMappingURL=216.7a5180272ab9939326f9.js.map
