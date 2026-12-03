@@ -18,7 +18,7 @@ async function main () {
   const chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage', '--no-first-run',
     '--user-data-dir=' + tmp, '--window-size=1920,1080', '--remote-debugging-port=' + port, 'about:blank'],
     { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, detached: true })
-  setTimeout(() => { try { chrome.kill() } catch (e) {} process.exit(2) }, 120000).unref()
+  setTimeout(() => { try { chrome.kill() } catch (e) {} process.exit(2) }, Number(process.env.TIMEOUT_MS || 120000)).unref()
   let t = null
   for (let i = 0; i < 40 && !t; i++) { await sleep(250); try { t = JSON.parse(await get('http://127.0.0.1:' + port + '/json/new?about:blank')) } catch (e) {} }
   const ws = new WebSocket(t.webSocketDebuggerUrl)
@@ -41,7 +41,14 @@ async function main () {
   await send('Page.enable'); await send('Runtime.enable')
   await send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false })
   await send('Page.navigate', { url: URL })
-  await sleep(4200)
+  // 轮询等待 KPI 卡 lottie 渲染（线上 Pages 素材加载慢，默认最多 30s，可用 WAIT_MS 调大）
+  const WAIT_MS = Number(process.env.WAIT_MS || 30000)
+  let ready = false
+  for (let i = 0; i < Math.ceil(WAIT_MS / 1000) && !ready; i++) {
+    await sleep(1000)
+    try { ready = await ev("Boolean(document.querySelector('.homeMainTop .item .lottieIconMain svg'))") } catch (e) {}
+  }
+  await sleep(2000)
 
   const info = await ev(`(() => {
     const items = [...document.querySelectorAll('.homeMainTop .item')];
