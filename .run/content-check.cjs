@@ -32,7 +32,7 @@ async function main () {
   const chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage', '--no-first-run',
     '--user-data-dir=' + tmp, '--window-size=1920,1080', '--remote-debugging-port=' + port, 'about:blank'],
     { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, detached: true })
-  setTimeout(() => { try { chrome.kill() } catch (e) {} process.exit(2) }, 180000).unref()
+  setTimeout(() => { try { chrome.kill() } catch (e) {} process.exit(2) }, Number(process.env.TIMEOUT_MS || 180000)).unref()
   let t = null
   for (let i = 0; i < 40 && !t; i++) { await sleep(250); try { t = JSON.parse(await get('http://127.0.0.1:' + port + '/json/new?about:blank')) } catch (e) {} }
   const ws = new WebSocket(t.webSocketDebuggerUrl)
@@ -56,12 +56,14 @@ async function main () {
     const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })
     fs.writeFileSync(path.join(ROOT, '.run', name), Buffer.from(r.result.data, 'base64'))
   }
-  const go = async (hash, wait = 900) => { await ev(`location.hash = '#${hash}'`); await sleep(wait) }
+  const PAGE_WAIT = Number(process.env.PAGE_WAIT || 900)
+  const READY_LOOPS = Number(process.env.READY_LOOPS || 60)
+  const go = async (hash, wait = PAGE_WAIT) => { await ev(`location.hash = '#${hash}'`); await sleep(wait) }
 
   await send('Page.enable'); await send('Runtime.enable')
   await send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false })
   await send('Page.navigate', { url: URL })
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < READY_LOOPS; i++) {
     await sleep(700)
     if (await ev("Boolean(document.body && document.body.innerText.includes('智慧能源综合管控平台'))") === true) break
   }
@@ -98,7 +100,7 @@ async function main () {
   await go('/analysis/comprehensive')
   const before = await ev("document.querySelector('.biz-kpi-value')?.textContent + '|' + (document.querySelector('.biz-chart canvas')?.toDataURL().slice(0,120) || '')")
   await ev("[...document.querySelectorAll('.n-radio-button')].find(e=>e.textContent.trim()==='月')?.click()")
-  await sleep(1100)
+  await sleep(Math.max(1100, PAGE_WAIT))
   const after = await ev("document.querySelector('.biz-kpi-value')?.textContent + '|' + (document.querySelector('.biz-chart canvas')?.toDataURL().slice(0,120) || '')")
   console.log('periodSwitchChanged=', before !== after)
 
