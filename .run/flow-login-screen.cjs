@@ -64,6 +64,42 @@ async function main () {
   console.log('1) loginPage=', loginReady)
   if (loginReady) await shot('flow-1-login.png')
 
+  // 1b. 登录页细节：不预填账号密码、不显示其他账号登录/验证码登录/注册、扫码验证二维码已渲染
+  const qrReady = await waitFor('qr image loaded',
+    "(() => { const i = document.querySelector('img[alt=\"扫码验证二维码\"]'); return !!(i && i.complete && i.naturalWidth > 0); })()", 20000)
+  const loginUi = await ev(`(() => {
+    const txt = document.body.innerText;
+    const inputs = [...document.querySelectorAll('input')];
+    const user = inputs.find(i => i.type !== 'password');
+    const pwd = inputs.find(i => i.type === 'password');
+    return {
+      emptyUser: !!user && user.value === '',
+      emptyPwd: !!pwd && pwd.value === '',
+      noOtherAccount: !txt.includes('其他账号登录') && !txt.includes('超级管理员') && !txt.includes('普通用户'),
+      noCodeLogin: !txt.includes('验证码登录'),
+      noRegister: !txt.includes('注册账号'),
+      hasQrSection: txt.includes('扫码验证'),
+      qrLoaded: (() => { const i = document.querySelector('img[alt="扫码验证二维码"]'); return !!(i && i.complete && i.naturalWidth > 0); })()
+    };
+  })()`)
+  const loginUiOk = !!(loginUi && loginUi.emptyUser && loginUi.emptyPwd && loginUi.noOtherAccount &&
+    loginUi.noCodeLogin && loginUi.noRegister && loginUi.hasQrSection && loginUi.qrLoaded)
+  console.log('1b) loginUi=', JSON.stringify(loginUi), 'qrReady=', qrReady, 'loginUiOk=', loginUiOk)
+
+  // 1c. 二维码可扫描性（浏览器原生 BarcodeDetector 可用时记录解码结果，不可用不判失败）
+  const qrDecoded = await ev(`(async () => {
+    try {
+      const i = document.querySelector('img[alt="扫码验证二维码"]');
+      const c = document.createElement('canvas');
+      c.width = i.naturalWidth; c.height = i.naturalHeight;
+      c.getContext('2d').drawImage(i, 0, 0);
+      const det = new BarcodeDetector({ formats: ['qr_code'] });
+      const r = await det.detect(c);
+      return r.map(x => x.rawValue).join(' | ') || 'NO_RESULT';
+    } catch (e) { return 'UNSUPPORTED:' + e.message; }
+  })()`)
+  console.log('1c) qrDecoded=', qrDecoded)
+
   // 2. 提交 admin / 123456（本地静态登录态）
   const submit = await ev(`(() => {
     const inputs = [...document.querySelectorAll('input')];
@@ -125,7 +161,7 @@ async function main () {
 
   console.log('errors=', errors.length, errors.slice(0, 5))
   console.log('netFail=', netFail.length, netFail.slice(0, 3))
-  const ok = loginReady && homeReady && frameReady && frame.exists && frameLoaded && backendReady && backend.singleDash && backend.submenus >= 9 && backToScreen
+  const ok = loginReady && loginUiOk && homeReady && frameReady && frame.exists && frameLoaded && backendReady && backend.singleDash && backend.submenus >= 9 && backToScreen
   console.log('FLOW_OK=', ok)
   try { chrome.kill() } catch (e) {}
   process.exit(ok && !errors.length ? 0 : 1)

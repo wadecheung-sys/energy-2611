@@ -94,9 +94,9 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
    *
    * @param userName User name
    * @param password Password
-   * @param [redirect=true] Whether to redirect after login. Default is `true`
+   * @param [_redirect=true] 兼容保留参数；本系统登录后固定进入数据大屏，不再使用该参数
    */
-  async function login(userName: string, password: string, redirect = true) {
+  async function login(userName: string, password: string, _redirect = true) {
     startLoading();
 
     const { data: loginToken, error } = await fetchLogin(userName, password);
@@ -106,14 +106,11 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
 
       if (pass) {
         // Check if the tab needs to be cleared
-        const isClear = checkTabClear();
-        let needRedirect = redirect;
+        checkTabClear();
 
-        if (isClear) {
-          // If the tab needs to be cleared,it means we don't need to redirect.
-          needRedirect = false;
-        }
-        await redirectFromLogin(needRedirect);
+        // 本系统固定「登录页 → 数据大屏 → 后台」：忽略登录 URL 上的 redirect 参数。
+        // 否则从后台页登出、或访问后台页被守卫跳到登录页时，登录成功后会落回后台业务页。
+        await redirectFromLogin(false);
 
         window.$notification?.success({
           title: $t('page.login.common.loginSuccess'),
