@@ -49,10 +49,21 @@ async function main () {
   await send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false })
   await send('Page.navigate', { url: URL })
   await ensureLogin(ev, sleep, 'nav-engine-check')
-  // 首页为全屏数据大屏（无导航），先切到后台业务页再检查菜单结构
-  await ev("location.hash = '#/analysis/comprehensive'")
-  await sleep(2500)
-  console.log('pageReady= logged-in -> backend')
+  // 首页为全屏数据大屏（无导航），先切到后台业务页再检查菜单结构。
+  // Pages 冷启动 / 懒加载较慢：轮询等待菜单与业务内容真正渲染，避免固定等待造成假阴性。
+  const READY_LOOPS = Number(process.env.READY_LOOPS || 60)
+  const go = async (hash, wait = Number(process.env.PAGE_WAIT || 900)) => {
+    await ev(`if (location.hash !== '#${hash}') { location.hash = '#${hash}' }`)
+    await sleep(wait)
+  }
+  for (let i = 0; i < READY_LOOPS; i++) {
+    await ev("if (!location.hash.includes('/analysis/comprehensive')) { location.hash = '#/analysis/comprehensive' }")
+    await sleep(600)
+    const ready = await ev("document.querySelectorAll('.n-submenu').length >= 9 && Boolean(document.querySelector('.biz-kpi-value'))")
+    if (ready === true) break
+  }
+  await sleep(Number(process.env.SETTLE_MS || 600))
+  console.log('pageReady= logged-in -> backend (menu rendered)')
 
   const dark = await ev("document.documentElement.className")
   const body = await ev("document.body.innerText.slice(0, 1200)")
@@ -68,16 +79,22 @@ async function main () {
   await shot('engine-home.png')
 
   // 首页驾驶舱：单一级导航，直接进入全屏数据大屏
-  await ev("location.hash = '#/dashboard'")
-  await sleep(1800)
-  const p1 = await ev("document.body.innerText")
+  await go('/dashboard', 1200)
+  for (let i = 0; i < 30; i++) {
+    if (await ev("Boolean(document.querySelector('iframe[title*=\"数据大屏\"]'))") === true) break
+    await sleep(400)
+  }
   const screenFrame = await ev("Boolean(document.querySelector('iframe[title*=\"数据大屏\"]'))")
   console.log('screenFrame=', screenFrame, 'dashboardSingleMenu=', dashSingle, 'sixSubPagesRemoved=', !/绿电模块|能源预测/.test(menuAll))
   await shot('engine-page-green.png')
 
   // 「其他」真实子路由（原版版式还原页）
-  await ev("location.hash = '#/other/ce-elec'")
-  await sleep(2200)
+  await go('/other/ce-elec', 900)
+  for (let i = 0; i < 30; i++) {
+    if (await ev("Boolean(document.querySelector('.lp-root') && document.querySelector('.lp-page-title'))") === true) break
+    await ev("if (!location.hash.includes('/other/ce-elec')) { location.hash = '#/other/ce-elec' }")
+    await sleep(400)
+  }
   const p2 = await ev("document.body.innerText")
   const lpRoot = await ev("Boolean(document.querySelector('.lp-root'))")
   const lpRows = await ev("document.querySelectorAll('.lp-table tbody tr').length")
@@ -86,8 +103,11 @@ async function main () {
   await shot('engine-page-other.png')
 
   // 章节描述「对接河港集团能源管理平台」不再是导航项，功能点并入「能源采集」
-  await ev("location.hash = '#/collection/meters'")
-  await sleep(1600)
+  await go('/collection/meters', 900)
+  for (let i = 0; i < 30; i++) {
+    if (await ev("Boolean(document.querySelector('.biz-kpi-value')) && document.body.innerText.includes('重点能耗设备实时电表数')") === true) break
+    await sleep(400)
+  }
   const p3 = await ev("document.body.innerText")
   console.log('groupLinkRemoved=', !/对接河港集团能源管理平台/.test(menuAll),
     'metersPage=', /重点能耗设备实时电表数/.test(p3),
