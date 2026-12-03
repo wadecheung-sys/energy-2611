@@ -162,9 +162,9 @@ async function main () {
   )
   await go('/dashboard', PAGE_WAIT, false)
   const dash = await ev("Boolean(document.querySelector('iframe[title*=\"数据大屏\"]'))")
-  await go('/other/company-energy', PAGE_WAIT, false)
-  const other = await ev("document.body.innerText.includes('后续还原索引') && document.querySelectorAll('.n-tag').length > 0")
-  console.log('dashboardScreen=', dash, 'dashboardSingleMenu=', dashMenuSingle, 'otherIndexKept=', other)
+  await go('/other/ce-elec')
+  const other = await ev("Boolean(document.querySelector('.lp-root')) && document.querySelectorAll('.lp-table tbody tr').length > 0")
+  console.log('dashboardScreen=', dash, 'dashboardSingleMenu=', dashMenuSingle, 'otherLegacyPage=', other)
 
   console.log('errors=', errors.length, errors.slice(0, 5))
   console.log('netFail=', netFail.length, netFail.slice(0, 3))

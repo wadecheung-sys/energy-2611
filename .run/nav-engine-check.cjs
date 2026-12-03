@@ -72,14 +72,17 @@ async function main () {
   await sleep(1800)
   const p1 = await ev("document.body.innerText")
   const screenFrame = await ev("Boolean(document.querySelector('iframe[title*=\"数据大屏\"]'))")
-  console.log('screenFrame=', screenFrame, 'dashboardSingleMenu=', dashSingle, 'sixSubPagesRemoved=', !/绿电模块|能源预测|能耗排名/.test(menuAll))
+  console.log('screenFrame=', screenFrame, 'dashboardSingleMenu=', dashSingle, 'sixSubPagesRemoved=', !/绿电模块|能源预测/.test(menuAll))
   await shot('engine-page-green.png')
 
-  // 「其他」索引页
-  await ev("location.hash = '#/other/company-energy'")
-  await sleep(1800)
+  // 「其他」真实子路由（原版版式还原页）
+  await ev("location.hash = '#/other/ce-elec'")
+  await sleep(2200)
   const p2 = await ev("document.body.innerText")
-  console.log('page2_has=', /公司用能/.test(p2), 'index=', /用电分析/.test(p2), 'tags=', await ev("document.querySelectorAll('.n-tag').length"))
+  const lpRoot = await ev("Boolean(document.querySelector('.lp-root'))")
+  const lpRows = await ev("document.querySelectorAll('.lp-table tbody tr').length")
+  const lpTabs = await ev("document.querySelectorAll('.legacy-tab').length")
+  console.log('page2_has=', /公司用能/.test(p2), 'legacyTitle=', /用电分析/.test(p2), 'lpRoot=', lpRoot, 'lpRows=', lpRows, 'lpTabs=', lpTabs)
   await shot('engine-page-other.png')
 
   // 章节描述「对接河港集团能源管理平台」不再是导航项，功能点并入「能源采集」

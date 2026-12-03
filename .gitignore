@@ -35,3 +35,6 @@ yarn.lock
 .VSCodeCounter
 src-tauri/target
 .codegraph
+
+# 本地构建备份（按约定仅本地保留，不入仓库）
+dist_prev*/
