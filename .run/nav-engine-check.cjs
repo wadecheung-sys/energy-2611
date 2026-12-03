@@ -4,6 +4,7 @@ const http = require('http')
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
+const ensureLogin = require('./login-helper.cjs')
 
 const ROOT = path.resolve(__dirname, '..')
 const URL = process.env.APP_URL || 'http://127.0.0.1:9527/'
@@ -47,32 +48,31 @@ async function main () {
   await send('Page.enable'); await send('Runtime.enable')
   await send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false })
   await send('Page.navigate', { url: URL })
-  let waited = 0
-  for (let i = 0; i < 70; i++) {
-    await sleep(1000)
-    waited = i + 1
-    let ok = false
-    try { ok = await ev("Boolean(document.body && document.body.innerText && document.body.innerText.includes('智慧能源综合管控平台'))") } catch (e) { }
-    if (ok === true) break
-  }
-  console.log('pageReady=', waited, 's')
-  await sleep(1200)
+  await ensureLogin(ev, sleep, 'nav-engine-check')
+  // 首页为全屏数据大屏（无导航），先切到后台业务页再检查菜单结构
+  await ev("location.hash = '#/analysis/comprehensive'")
+  await sleep(2500)
+  console.log('pageReady= logged-in -> backend')
 
   const dark = await ev("document.documentElement.className")
   const body = await ev("document.body.innerText.slice(0, 1200)")
   const menuAll = await ev("document.body.innerText")
   const menuText = await ev("Array.from(document.querySelectorAll('.n-menu-item-content-header, .n-menu-item')).map(e=>e.textContent.trim()).filter(Boolean).join('|')")
   const groups = await ev("document.querySelectorAll('.n-submenu').length")
+  const dashSingle = await ev(
+    "(() => { const hit = [...document.querySelectorAll('.n-menu-item')].find(e => e.textContent.includes('首页驾驶舱')); return !!hit && !hit.closest('.n-submenu'); })()"
+  )
   console.log('htmlClass=', dark)
   console.log('bodyHead=', String(body).replace(/\n/g, ' ').slice(0, 260))
   console.log('submenuGroups=', groups, 'menuText=', String(menuText).slice(0, 240))
   await shot('engine-home.png')
 
-  // 直接切到业务页（hash 路由）
-  await ev("location.hash = '#/dashboard/green'")
+  // 首页驾驶舱：单一级导航，直接进入全屏数据大屏
+  await ev("location.hash = '#/dashboard'")
   await sleep(1800)
   const p1 = await ev("document.body.innerText")
-  console.log('page1_has=', /绿电模块/.test(p1), 'module=', /首页驾驶舱/.test(p1), 'placeholder=', /当前阶段仅还原导航结构/.test(p1))
+  const screenFrame = await ev("Boolean(document.querySelector('iframe[title*=\"数据大屏\"]'))")
+  console.log('screenFrame=', screenFrame, 'dashboardSingleMenu=', dashSingle, 'sixSubPagesRemoved=', !/绿电模块|能源预测|能耗排名/.test(menuAll))
   await shot('engine-page-green.png')
 
   // 「其他」索引页

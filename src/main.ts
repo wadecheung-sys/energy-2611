@@ -5,15 +5,11 @@ import './plugins/assets';
 import { getLocale, setupI18n } from './locales';
 import { setupStore } from './store';
 import { setupRouter } from './router';
-import { localStg } from './utils/storage';
 import App from './App.vue';
 
 async function setupApp() {
-  // 预览阶段：静态路由模式预置本地登录态，直接进入系统确认导航结构
-  if (import.meta.env.VITE_AUTH_ROUTE_MODE === 'static' && !localStg.get('token')) {
-    localStg.set('token', 'local-preview-token');
-  }
-
+  // 登录态由登录页写入：未登录时路由守卫跳 /login，登录后落 VITE_ROUTE_HOME（数据大屏），
+  // 再由大屏「进入后台」回到带导航框架的业务页面。
   setupLoading();
 
   setupNProgress();

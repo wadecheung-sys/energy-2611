@@ -43,15 +43,8 @@ export const NAV_MODULES: NavModule[] = [
     key: 'dashboard',
     title: '首页驾驶舱',
     localIcon: 'nav-dashboard',
-    desc: '水、电、油、气与绿电、碳、考核、预测、排名的总览驾驶舱',
-    children: [
-      { key: 'energy', title: '水、电、油、气模块', desc: '4 种能源的日月年实时用量及占比' },
-      { key: 'green', title: '绿电模块', desc: '光伏、风电、储能、岸电等绿色能源使用量' },
-      { key: 'carbon', title: '碳模块', desc: '日月年碳排放；绿电使用节碳' },
-      { key: 'assessment', title: '能源考核', desc: '目标值与实时消耗能源的实时展示' },
-      { key: 'forecast', title: '能源预测', desc: '预测未来能源使用趋势' },
-      { key: 'ranking', title: '能耗排名', desc: '展示重点设备单吨能耗及国标值' }
-    ]
+    desc: '单一级导航：点击进入能源数据大屏（登录后的系统首页，点大屏「进入后台」回业务页面）',
+    children: []
   },
   {
     key: 'collection',

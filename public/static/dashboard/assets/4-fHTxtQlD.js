@@ -1,0 +1,1 @@
+var e=``+new URL(`4-LVI_88A5.png`,import.meta.url).href;export{e as default};

@@ -4,6 +4,7 @@ const http = require('http')
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
+const ensureLogin = require('./login-helper.cjs')
 
 const ROOT = path.resolve(__dirname, '..')
 const URL = process.env.APP_URL || 'http://127.0.0.1:9725/'
@@ -63,9 +64,13 @@ async function main () {
   await send('Page.enable'); await send('Runtime.enable')
   await send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false })
   await send('Page.navigate', { url: URL })
+  await ensureLogin(ev, sleep, 'content-check')
+  // 首页是全屏大屏（无导航），先切到后台业务页
+  await ev("location.hash = '#/analysis/comprehensive'")
+  await sleep(1500)
   for (let i = 0; i < READY_LOOPS; i++) {
     await sleep(700)
-    if (await ev("Boolean(document.body && document.body.innerText.includes('智慧能源综合管控平台'))") === true) break
+    if (await ev("Boolean(document.querySelector('#app')?.children.length > 0)") === true) break
   }
   await sleep(900)
 
@@ -104,12 +109,15 @@ async function main () {
   const after = await ev("document.querySelector('.biz-kpi-value')?.textContent + '|' + (document.querySelector('.biz-chart canvas')?.toDataURL().slice(0,120) || '')")
   console.log('periodSwitchChanged=', before !== after)
 
-  // 未配置页面保持原状
-  await go('/dashboard/green')
-  const dash = await ev("document.body.innerText.includes('当前阶段仅还原导航结构') && document.body.innerText.includes('绿电模块')")
+  // 首页驾驶舱：单一级导航（在后台页检查菜单结构），点击进入全屏数据大屏
+  const dashMenuSingle = await ev(
+    "(() => { const hit = [...document.querySelectorAll('.n-menu-item')].find(e => e.textContent.includes('首页驾驶舱')); return !!hit && !hit.closest('.n-submenu'); })()"
+  )
+  await go('/dashboard')
+  const dash = await ev("Boolean(document.querySelector('iframe[title*=\"数据大屏\"]'))")
   await go('/other/company-energy')
   const other = await ev("document.body.innerText.includes('后续还原索引') && document.querySelectorAll('.n-tag').length > 0")
-  console.log('dashboardUntouched=', dash, 'otherIndexKept=', other)
+  console.log('dashboardScreen=', dash, 'dashboardSingleMenu=', dashMenuSingle, 'otherIndexKept=', other)
 
   console.log('errors=', errors.length, errors.slice(0, 5))
   console.log('netFail=', netFail.length, netFail.slice(0, 3))

@@ -1,0 +1,1 @@
+var e=``+new URL(`64-D_fI-pRi.png`,import.meta.url).href;export{e as default};

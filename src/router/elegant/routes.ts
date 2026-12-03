@@ -48,11 +48,12 @@ const builtinRoutes: GeneratedRoute[] = [
   {
     name: HOME_META.key,
     path: '/home',
-    component: 'layout.base$view.home',
+    component: 'layout.blank$view.home',
     meta: {
       title: HOME_META.title,
       localIcon: HOME_META.localIcon,
-      order: 0
+      order: 0,
+      hideInMenu: true
     }
   },
   {
@@ -83,29 +84,43 @@ const builtinRoutes: GeneratedRoute[] = [
 ];
 
 /** 按导航数据源生成业务路由（一级模块 + 二级页面） */
-const businessRoutes: GeneratedRoute[] = NAV_MODULES.map((mod, i) => ({
-  name: mod.key,
-  path: `/${mod.key}`,
-  component: 'layout.base',
-  meta: {
+const businessRoutes: GeneratedRoute[] = NAV_MODULES.map((mod, i) => {
+  const meta = {
     title: mod.title,
     localIcon: mod.localIcon,
     order: i + 1
-  },
-  children: mod.children.map((page, j) => ({
-    name: `${mod.key}_${page.key}`,
-    path: `/${mod.key}/${page.key}`,
-    component: `view.${mod.key}_${page.key}`,
-    meta: {
-      title: page.title,
-      localIcon: 'nav-page',
-      order: j + 1,
-      moduleTitle: mod.title,
-      desc: page.desc,
-      index: page.index,
-      pageKey: `${mod.key}_${page.key}`
-    }
-  }))
-})) as GeneratedRoute[];
+  };
+
+  // 单一级导航（「首页驾驶舱」）：无二级菜单，点击直接进入全屏数据大屏
+  if (!mod.children.length) {
+    return {
+      name: mod.key,
+      path: `/${mod.key}`,
+      component: 'layout.blank$view.home',
+      meta
+    } as GeneratedRoute;
+  }
+
+  return {
+    name: mod.key,
+    path: `/${mod.key}`,
+    component: 'layout.base',
+    meta,
+    children: mod.children.map((page, j) => ({
+      name: `${mod.key}_${page.key}`,
+      path: `/${mod.key}/${page.key}`,
+      component: `view.${mod.key}_${page.key}`,
+      meta: {
+        title: page.title,
+        localIcon: 'nav-page',
+        order: j + 1,
+        moduleTitle: mod.title,
+        desc: page.desc,
+        index: page.index,
+        pageKey: `${mod.key}_${page.key}`
+      }
+    }))
+  } as GeneratedRoute;
+});
 
 export const generatedRoutes: GeneratedRoute[] = [...builtinRoutes, ...businessRoutes];
