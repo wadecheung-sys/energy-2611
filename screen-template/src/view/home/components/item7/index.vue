@@ -51,10 +51,15 @@ import gsapNumDot from "@/components/gsapNum/index.vue"
 import sequence from "./sequence/index.vue"
 import lottieIcon from "@/components/lottieIcon/index.vue"
 
-import icon1 from "@/fonts/lottieIcon/9.json"
-import icon2 from "@/fonts/lottieIcon/10.json"
-import icon3 from "@/fonts/lottieIcon/11.json"
-import icon4 from "@/fonts/lottieIcon/12.json"
+// KPI 图标按指标语义匹配（模板自带动态图标，风格/动效保持一致）：
+// 12.json 火焰 → 综合能耗（火焰表征能源更合理）
+// 10.json 双树 → 清洁能源使用率（沿用模板）
+// 11.json 枝叶 → 绿电总发电量（沿用模板）
+// 1.json  松树 → 等效植树（树木口径，替代原先错配的火焰）
+import iconEnergy from "@/fonts/lottieIcon/12.json"
+import iconClean from "@/fonts/lottieIcon/10.json"
+import iconGreen from "@/fonts/lottieIcon/11.json"
+import iconTree from "@/fonts/lottieIcon/1.json"
 
 // 数据
 const topList = ref([])
@@ -93,7 +98,7 @@ function jitterFloat(base, ratio = 0.02, decimal = 1) {
 // 数据源：能源核心指标（随日/月/年周期联动）
 function generateRandomData() {
   const k = current().kpis || []
-  const icons = [icon1, icon2, icon3, icon4]
+  const icons = [iconEnergy, iconClean, iconGreen, iconTree]
   topList.value = k.map((item, i) => {
     // 绿电总发电量原始为 kWh，展示换算为万kWh 以免长数字贴边溢出
     const isKwh = item.unit === 'kWh'
