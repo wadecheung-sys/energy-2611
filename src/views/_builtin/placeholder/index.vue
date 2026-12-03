@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { PAGE_CONTENT } from '@/data/page-content';
 import BusinessPage from './components/BusinessPage.vue';
+import CollectionLegacyPage from './components/CollectionLegacyPage.vue';
 
 defineOptions({ name: 'PlaceholderView' });
 
@@ -15,11 +16,19 @@ const desc = computed(() => meta.value.desc || '');
 const index = computed<string[]>(() => meta.value.index || []);
 const pageKey = computed(() => String(meta.value.pageKey || route.name || ''));
 const hasContent = computed(() => Boolean(PAGE_CONTENT[pageKey.value]));
+const isLegacyCollection = computed(() => PAGE_CONTENT[pageKey.value]?.component === 'legacy-collection');
 </script>
 
 <template>
+  <CollectionLegacyPage
+    v-if="isLegacyCollection"
+    :page-key="pageKey"
+    :title="pageTitle"
+    :desc="desc"
+    :module-title="moduleTitle"
+  />
   <BusinessPage
-    v-if="hasContent"
+    v-else-if="hasContent"
     :page-key="pageKey"
     :title="pageTitle"
     :desc="desc"

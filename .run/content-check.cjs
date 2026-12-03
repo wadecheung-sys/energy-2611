@@ -17,15 +17,15 @@ const errors = []
 const netFail = []
 
 const PAGES = [
-  ['analysis/comprehensive', '综合能耗分析'],
-  ['collection/water', '水实时采集'],
-  ['collection/meters', '重点能耗设备实时电表数'],
-  ['dual-carbon/emission', '碳排放'],
-  ['reports/company', '公司报表'],
-  ['meter/data', '水电表数据'],
-  ['saving/report', '节能评估报告'],
-  ['system/report', '报表管理'],
-  ['system/logs', '操作记录']
+  ['analysis/comprehensive', '综合能耗分析', 'biz'],
+  ['collection/water', '水实时采集', 'legacy'],
+  ['collection/meters', '重点能耗设备实时电表数', 'biz'],
+  ['dual-carbon/emission', '碳排放', 'biz'],
+  ['reports/company', '公司报表', 'biz'],
+  ['meter/data', '水电表数据', 'biz'],
+  ['saving/report', '节能评估报告', 'biz'],
+  ['system/report', '报表管理', 'biz'],
+  ['system/logs', '操作记录', 'biz']
 ]
 const BANNED = ['演示', 'mock', '模拟', '样例', '原型', 'demo', '假数据', '测试数据', '仅供']
 
@@ -80,8 +80,27 @@ async function main () {
   console.log('htmlClass=', dark, 'submenus=', menu.length, 'lastTwo=', lastTwo.join(' | '))
 
   let okCount = 0
-  for (const [hash, title] of PAGES) {
+  for (const [hash, title, mode] of PAGES) {
     await go('/' + hash)
+    if (mode === 'legacy') {
+      const r = await ev(`(() => {
+        const t = document.body.innerText;
+        return {
+          title: t.includes(${JSON.stringify(title)}),
+          tabs: document.querySelectorAll('.legacy-tab').length,
+          canvas: document.querySelectorAll('.legacy-chart canvas').length,
+          rows: document.querySelectorAll('.legacy-table tbody tr').length,
+          legend: document.querySelectorAll('.legacy-legend li').length,
+          tools: document.querySelectorAll('.legacy-tools button').length,
+          note: t.includes('数据口径沿用既有业务层'),
+          banned: ${JSON.stringify(BANNED)}.filter(w => t.includes(w))
+        };
+      })()`)
+      const ok = r.title && r.tabs === 4 && r.canvas >= 3 && r.rows >= 7 && r.legend >= 10 && r.tools >= 6 && r.note && r.banned.length === 0
+      if (ok) okCount++
+      console.log(`  ${ok ? 'OK ' : 'BAD'} ${hash.padEnd(28)} tabs=${r.tabs} canvas=${r.canvas} rows=${r.rows} legend=${r.legend} tools=${r.tools} title=${r.title} note=${r.note} banned=${r.banned.join(',') || '-'}`)
+      continue
+    }
     const r = await ev(`(() => {
       const t = document.body.innerText;
       return {

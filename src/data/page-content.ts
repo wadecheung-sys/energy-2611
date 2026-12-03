@@ -12,6 +12,8 @@ export interface PageContentConfig {
   handler: string;
   /** 口径说明（展示在页面底部） */
   note?: string;
+  /** 指定专用内容组件（默认按数据形状自动渲染） */
+  component?: 'legacy-collection';
 }
 
 const NOTE_COLLECT = '数据通道：自动对接 / 人工录入；表计实时读数与通讯状态沿用既有业务口径。';
@@ -21,10 +23,10 @@ const NOTE_SYSTEM = '角色、用户与日志沿用既有业务层；真实权�
 
 export const PAGE_CONTENT: Record<string, PageContentConfig> = {
   // 能源采集
-  collection_water: { handler: 'collect:water', note: NOTE_COLLECT },
-  collection_electric: { handler: 'collect:elec', note: NOTE_COLLECT },
-  collection_oil: { handler: 'collect:oil', note: NOTE_COLLECT },
-  collection_gas: { handler: 'collect:gas', note: NOTE_COLLECT },
+  collection_water: { handler: 'collect:water', note: NOTE_COLLECT, component: 'legacy-collection' },
+  collection_electric: { handler: 'collect:elec', note: NOTE_COLLECT, component: 'legacy-collection' },
+  collection_oil: { handler: 'collect:oil', note: NOTE_COLLECT, component: 'legacy-collection' },
+  collection_gas: { handler: 'collect:gas', note: NOTE_COLLECT, component: 'legacy-collection' },
   collection_production: { handler: 'handling_report', note: '吞吐量由各单位按固定格式每月录入，联动作业量、单吨能耗与碳强度。' },
   collection_meters: { handler: 'meters', note: '对接河港集团能源管理平台；228 台大型港机每台实时电耗与电表通讯状态，5 台共用地井箱需单独计量。' },
 
