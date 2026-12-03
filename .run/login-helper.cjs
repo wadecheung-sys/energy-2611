@@ -1,14 +1,18 @@
-// 验收辅助：静态模式下走真实登录页（admin / 123456），等待进入系统后再继续断言
+// 验收辅助：静态模式下走真实登录页（admin / 123456），等待真正进入系统后再继续断言
 module.exports = async function ensureLogin(ev, sleep, label = '') {
-  for (let i = 0; i < 60; i++) {
+  // Pages 慢加载时登录页可能需要较久才渲染，等待时长可通过 LOGIN_WAIT_MS 调整
+  const LOGIN_WAIT_MS = Number(process.env.LOGIN_WAIT_MS || 240000)
+  let submitted = false
+
+  for (let i = 0; i < Math.ceil(LOGIN_WAIT_MS / 1000); i++) {
     await sleep(1000)
     const state = await ev(
-      "(() => ({ hash: location.hash, inputs: document.querySelectorAll('input').length, buttons: document.querySelectorAll('button').length }))()"
+      "(() => ({ hash: location.hash, inputs: document.querySelectorAll('input').length, mounted: !!document.querySelector('#app')?.children.length }))()"
     )
     if (!state || state.__err) continue
 
     if (/login/i.test(state.hash || '')) {
-      if (state.inputs > 0) {
+      if (!submitted && state.inputs > 0) {
         await ev(`(() => {
           const inputs = [...document.querySelectorAll('input')];
           const user = inputs.find(i => i.type !== 'password');
@@ -20,12 +24,17 @@ module.exports = async function ensureLogin(ev, sleep, label = '') {
           if (btn) btn.click();
           return true;
         })()`)
+        submitted = true
       }
+      // 仍在登录页（等待跳转完成），不能误判为已登录
       continue
     }
 
-    // 已离开登录页（应用已挂载）
-    return true
+    // 已提交过登录且应用已挂载：进入系统成功
+    if (submitted && state.mounted) return true
+
+    // 兼容旧版本（预置 token 直接进系统）：应用已挂载且有明确路由时放行
+    if (i >= 30 && state.mounted && state.hash && state.hash !== '#/' && state.hash !== '') return true
   }
   console.log('  login timeout:', label)
   return false

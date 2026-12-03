@@ -78,15 +78,17 @@ async function main () {
   })()`)
   console.log('2) submit=', JSON.stringify(submit))
 
-  // 3. 登录后应落到 /home（全屏数据大屏）
+  // 3. 登录后应落到 /home（全屏数据大屏）；线上大屏异步加载，先等 iframe 出现
   const homeReady = await waitFor('home screen route', "location.hash.includes('/home')")
+  const frameReady = await waitFor('screen iframe element',
+    "Boolean(document.querySelector('iframe[title*=\"数据大屏\"]'))", 30000)
   const frame = await ev(`(() => {
     const f = document.querySelector('iframe[title*="数据大屏"]');
     return f ? { exists: true, src: f.getAttribute('src') } : { exists: false };
   })()`)
   const frameLoaded = await waitFor('screen iframe content',
     "(() => { const f = document.querySelector('iframe[title*=\"数据大屏\"]'); return !!(f && f.contentDocument && f.contentDocument.body && f.contentDocument.body.innerText.length > 30); })()")
-  console.log('3) homeRoute=', homeReady, 'screenFrame=', JSON.stringify(frame), 'frameLoaded=', frameLoaded)
+  console.log('3) homeRoute=', homeReady, 'frameReady=', frameReady, 'screenFrame=', JSON.stringify(frame), 'frameLoaded=', frameLoaded)
   await shot('flow-2-screen.png')
 
   // 4. 点大屏「进入后台」应跳到带导航框架的业务页
@@ -123,7 +125,7 @@ async function main () {
 
   console.log('errors=', errors.length, errors.slice(0, 5))
   console.log('netFail=', netFail.length, netFail.slice(0, 3))
-  const ok = loginReady && homeReady && frame.exists && frameLoaded && backendReady && backend.singleDash && backend.submenus >= 9 && backToScreen
+  const ok = loginReady && homeReady && frameReady && frame.exists && frameLoaded && backendReady && backend.singleDash && backend.submenus >= 9 && backToScreen
   console.log('FLOW_OK=', ok)
   try { chrome.kill() } catch (e) {}
   process.exit(ok && !errors.length ? 0 : 1)
