@@ -49,7 +49,15 @@ async function main () {
     if (r.result && r.result.exceptionDetails) return { __err: r.result.exceptionDetails.text }
     return r.result.result.value
   }
-  const go = async hash => { await ev(`location.hash = '#${hash}'`); await sleep(PAGE_WAIT) }
+  const go = async hash => {
+    await ev(`location.hash = '#${hash}'`)
+    await sleep(PAGE_WAIT)
+    // Pages 懒加载较慢：等原版页面主体渲染后再断言
+    for (let i = 0; i < 40; i++) {
+      if (await ev("Boolean(document.querySelector('.legacy-tab'))") === true) break
+      await sleep(700)
+    }
+  }
   const shot = async name => {
     const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })
     fs.writeFileSync(path.join(ROOT, '.run', name), Buffer.from(r.result.data, 'base64'))
@@ -59,8 +67,13 @@ async function main () {
   await send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false })
   await send('Page.navigate', { url: URL })
   await ensureLogin(ev, sleep, 'collection-legacy-check')
-  await ev("location.hash = '#/collection/electric'")
-  await sleep(1800)
+  // 首页是全屏大屏；Pages 冷启动时守卫可能把 hash 回弹到 /home，需重设并等原版页渲染
+  for (let i = 0; i < 90; i++) {
+    await ev("if (!location.hash.includes('/collection/electric')) { location.hash = '#/collection/electric' }")
+    await sleep(700)
+    if (await ev("Boolean(document.querySelector('.legacy-tab'))") === true) break
+  }
+  await sleep(900)
 
   let okCount = 0
   for (const [hash, title, tab, amountLabel] of MEDIA) {
