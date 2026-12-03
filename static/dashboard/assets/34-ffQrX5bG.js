@@ -1,0 +1,1 @@
+var e=``+new URL(`34-FDSV-DnD.png`,import.meta.url).href;export{e as default};

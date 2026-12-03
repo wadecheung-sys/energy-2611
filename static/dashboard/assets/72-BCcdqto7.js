@@ -1,0 +1,1 @@
+var e=``+new URL(`72-BTVdc__I.png`,import.meta.url).href;export{e as default};
