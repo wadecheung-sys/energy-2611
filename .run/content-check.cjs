@@ -59,18 +59,28 @@ async function main () {
   }
   const PAGE_WAIT = Number(process.env.PAGE_WAIT || 900)
   const READY_LOOPS = Number(process.env.READY_LOOPS || 60)
-  const go = async (hash, wait = PAGE_WAIT) => { await ev(`location.hash = '#${hash}'`); await sleep(wait) }
+  const go = async (hash, wait = PAGE_WAIT, expectContent = true) => {
+    await ev(`location.hash = '#${hash}'`)
+    await sleep(wait)
+    if (!expectContent) return
+    // Pages 懒加载 chunk 较慢：等页面主体真正渲染后再断言
+    for (let i = 0; i < 40; i++) {
+      if (await ev("Boolean(document.querySelector('.biz-kpi-value') || document.querySelector('.legacy-tab'))") === true) break
+      await sleep(700)
+    }
+  }
 
   await send('Page.enable'); await send('Runtime.enable')
   await send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false })
   await send('Page.navigate', { url: URL })
   await ensureLogin(ev, sleep, 'content-check')
-  // 首页是全屏大屏（无导航），先切到后台业务页
-  await ev("location.hash = '#/analysis/comprehensive'")
-  await sleep(1500)
-  for (let i = 0; i < READY_LOOPS; i++) {
+  // 首页是全屏大屏（无导航），先切到后台业务页；
+  // Pages 慢加载时守卫可能把 hash 回弹到 /home，需重设并等待业务内容真正渲染。
+  const initLoops = Math.min(READY_LOOPS, 90)
+  for (let i = 0; i < initLoops; i++) {
+    await ev("if (!location.hash.includes('/analysis/comprehensive')) { location.hash = '#/analysis/comprehensive' }")
     await sleep(700)
-    if (await ev("Boolean(document.querySelector('#app')?.children.length > 0)") === true) break
+    if (await ev("Boolean(document.querySelector('.biz-kpi-value') || document.querySelector('.legacy-tab'))") === true) break
   }
   await sleep(900)
 
@@ -79,42 +89,60 @@ async function main () {
   const lastTwo = menu.slice(-2).map(x => x.slice(0, 12))
   console.log('htmlClass=', dark, 'submenus=', menu.length, 'lastTwo=', lastTwo.join(' | '))
 
+  // Pages 冷启动预热：先加载首屏业务页 chunk，避免前几页因懒加载超时
+  await go('/analysis/comprehensive', 6000)
+  await sleep(4000)
+
+  const legacyExpr = title => `(() => {
+    const t = document.body.innerText;
+    return {
+      title: t.includes(${JSON.stringify(title)}),
+      tabs: document.querySelectorAll('.legacy-tab').length,
+      canvas: document.querySelectorAll('.legacy-chart canvas').length,
+      rows: document.querySelectorAll('.legacy-table tbody tr').length,
+      legend: document.querySelectorAll('.legacy-legend li').length,
+      tools: document.querySelectorAll('.legacy-tools button').length,
+      note: t.includes('数据口径沿用既有业务层'),
+      banned: ${JSON.stringify(BANNED)}.filter(w => t.includes(w))
+    };
+  })()`
+  const bizExpr = title => `(() => {
+    const t = document.body.innerText;
+    return {
+      title: t.includes(${JSON.stringify(title)}),
+      kpis: document.querySelectorAll('.biz-kpi-value').length,
+      canvas: document.querySelectorAll('.biz-chart canvas').length,
+      rows: document.querySelectorAll('.n-data-table-tr').length,
+      note: t.includes('数据口径沿用既有业务层'),
+      banned: ${JSON.stringify(BANNED)}.filter(w => t.includes(w))
+    };
+  })()`
+  const judge = (r, mode) => {
+    if (!r || r.__err) return false
+    if (mode === 'legacy') return !!(r.title && r.tabs === 4 && r.canvas >= 3 && r.rows >= 7 && r.legend >= 10 && r.tools >= 6 && r.note && r.banned.length === 0)
+    return !!(r.title && r.kpis > 0 && r.canvas > 0 && r.rows > 1 && r.note && r.banned.length === 0)
+  }
+
   let okCount = 0
   for (const [hash, title, mode] of PAGES) {
+    const expr = mode === 'legacy' ? legacyExpr(title) : bizExpr(title)
     await go('/' + hash)
-    if (mode === 'legacy') {
-      const r = await ev(`(() => {
-        const t = document.body.innerText;
-        return {
-          title: t.includes(${JSON.stringify(title)}),
-          tabs: document.querySelectorAll('.legacy-tab').length,
-          canvas: document.querySelectorAll('.legacy-chart canvas').length,
-          rows: document.querySelectorAll('.legacy-table tbody tr').length,
-          legend: document.querySelectorAll('.legacy-legend li').length,
-          tools: document.querySelectorAll('.legacy-tools button').length,
-          note: t.includes('数据口径沿用既有业务层'),
-          banned: ${JSON.stringify(BANNED)}.filter(w => t.includes(w))
-        };
-      })()`)
-      const ok = r.title && r.tabs === 4 && r.canvas >= 3 && r.rows >= 7 && r.legend >= 10 && r.tools >= 6 && r.note && r.banned.length === 0
-      if (ok) okCount++
-      console.log(`  ${ok ? 'OK ' : 'BAD'} ${hash.padEnd(28)} tabs=${r.tabs} canvas=${r.canvas} rows=${r.rows} legend=${r.legend} tools=${r.tools} title=${r.title} note=${r.note} banned=${r.banned.join(',') || '-'}`)
-      continue
+    let r = await ev(expr)
+    let ok = judge(r, mode)
+    if (!ok) {
+      // 偶发懒加载慢：重进一次页面再断言
+      await sleep(3000)
+      await go('/' + hash)
+      r = await ev(expr)
+      ok = judge(r, mode)
     }
-    const r = await ev(`(() => {
-      const t = document.body.innerText;
-      return {
-        title: t.includes(${JSON.stringify(title)}),
-        kpis: document.querySelectorAll('.biz-kpi-value').length,
-        canvas: document.querySelectorAll('.biz-chart canvas').length,
-        rows: document.querySelectorAll('.n-data-table-tr').length,
-        note: t.includes('数据口径沿用既有业务层'),
-        banned: ${JSON.stringify(BANNED)}.filter(w => t.includes(w))
-      };
-    })()`)
-    const ok = r.title && r.kpis > 0 && r.canvas > 0 && r.rows > 1 && r.note && r.banned.length === 0
     if (ok) okCount++
-    console.log(`  ${ok ? 'OK ' : 'BAD'} ${hash.padEnd(28)} kpis=${r.kpis} canvas=${r.canvas} rows=${r.rows} title=${r.title} note=${r.note} banned=${r.banned.join(',') || '-'}`)
+    const d = r || {}
+    if (mode === 'legacy') {
+      console.log(`  ${ok ? 'OK ' : 'BAD'} ${hash.padEnd(28)} tabs=${d.tabs} canvas=${d.canvas} rows=${d.rows} legend=${d.legend} tools=${d.tools} title=${d.title} note=${d.note} banned=${(d.banned || []).join(',') || '-'}`)
+    } else {
+      console.log(`  ${ok ? 'OK ' : 'BAD'} ${hash.padEnd(28)} kpis=${d.kpis} canvas=${d.canvas} rows=${d.rows} title=${d.title} note=${d.note} banned=${(d.banned || []).join(',') || '-'}`)
+    }
     if (hash === 'analysis/comprehensive') await shot('content-energy.png')
     if (hash === 'system/report') await shot('content-system.png')
   }
@@ -132,9 +160,9 @@ async function main () {
   const dashMenuSingle = await ev(
     "(() => { const hit = [...document.querySelectorAll('.n-menu-item')].find(e => e.textContent.includes('首页驾驶舱')); return !!hit && !hit.closest('.n-submenu'); })()"
   )
-  await go('/dashboard')
+  await go('/dashboard', PAGE_WAIT, false)
   const dash = await ev("Boolean(document.querySelector('iframe[title*=\"数据大屏\"]'))")
-  await go('/other/company-energy')
+  await go('/other/company-energy', PAGE_WAIT, false)
   const other = await ev("document.body.innerText.includes('后续还原索引') && document.querySelectorAll('.n-tag').length > 0")
   console.log('dashboardScreen=', dash, 'dashboardSingleMenu=', dashMenuSingle, 'otherIndexKept=', other)
 
