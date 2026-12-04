@@ -28,7 +28,7 @@ const raw = computed(() => {
   const bag = (business as any)[period.value] || {};
   return bag[cfg.value?.handler] || {};
 });
-const model = computed(() => buildContent(raw.value, props.title, cfg.value?.note));
+const model = computed(() => buildContent(raw.value, props.title));
 
 function fmtCell(v: any): string {
   if (v === null || v === undefined) return '-';
@@ -159,7 +159,7 @@ watch([model, () => props.pageKey], () => nextTick(renderCharts));
       <div class="biz-head-row">
         <div>
           <div class="biz-crumb">{{ moduleTitle }} <span>/</span> <b>{{ title }}</b></div>
-          <p class="biz-desc">{{ desc }}</p>
+          <p v-if="desc" class="biz-desc">{{ desc }}</p>
         </div>
         <NRadioGroup v-model:value="period" size="small">
           <NRadioButton v-for="o in periodOptions" :key="o.value" :value="o.value">{{ o.label }}</NRadioButton>
@@ -197,11 +197,6 @@ watch([model, () => props.pageKey], () => nextTick(renderCharts));
         :max-height="360"
         :pagination="{ pageSize: 10 }"
       />
-    </NCard>
-
-    <NCard :bordered="false" class="card-wrapper biz-note">
-      <p v-if="model.note">{{ model.note }}</p>
-      <p>数据口径沿用既有业务层；采集通道：自动对接 / 人工录入；真实中台与权限联调属后续边界。</p>
     </NCard>
   </div>
 </template>

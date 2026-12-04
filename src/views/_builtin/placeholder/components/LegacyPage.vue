@@ -23,7 +23,6 @@ import {
   buildLegacyModel,
   LEGACY_CHART_COLORS,
   LEGACY_PIE_COLORS,
-  LEGACY_NOTE,
   type LegacyPeriod
 } from '@/data/collection-legacy';
 
@@ -71,7 +70,7 @@ function refresh(text = '已按当前条件更新') {
 }
 function setPeriod(p: LegacyPeriod) {
   period.value = p;
-  refresh(`已切换为「${periodLabels[p]}」口径`);
+  refresh(`已切换为「${periodLabels[p]}」`);
 }
 function setSubTab(t: string) {
   activeSubTab.value = t;
@@ -161,11 +160,10 @@ const kpis = computed<Array<{ label: string; value: string }>>(() => {
       }
     });
   }
-  if (out.length < 3) {
+  if (out.length < 2) {
     const fallback: Array<[string, string]> = [
-      ['统计口径', periodLabels[period.value]],
-      ['数据条目', `${tableRows.value.length} 条`],
-      ['数据来源', '自动对接 / 人工录入']
+      ['统计周期', periodLabels[period.value]],
+      ['数据条目', `${tableRows.value.length} 条`]
     ];
     fallback.forEach(([label, value]) => {
       if (!out.some(x => x.label === label)) out.push({ label, value });
@@ -397,11 +395,6 @@ const pieItems = computed(() => analysisModel.value?.pie || []);
 <template>
   <div v-if="cfg" class="lp-root lp legacy">
     <!-- 原版顶部平台栏 + 页面标题 -->
-    <div class="lp-topbar">
-      <div class="lp-topbar-title">唐山港集团智慧能源综合管控平台</div>
-      <div class="lp-topbar-meta">{{ cfg.group }} / {{ cfg.title }}</div>
-    </div>
-
     <!-- 顶部页签（有页签时显示切换按钮；页面标题始终显示，便于需求模块入口核对） -->
     <div class="lp-tabs">
       <template v-if="cfg.tabs.length">
@@ -661,12 +654,6 @@ const pieItems = computed(() => analysisModel.value?.pie || []);
       </div>
     </div>
 
-    <!-- 溯源与口径 -->
-    <div class="lp-footnote">
-      <p><b>原系统溯源</b>：{{ cfg.group }} / {{ cfg.title }} · 原始路由 {{ cfg.legacyRoute }} · 截图 {{ cfg.screenshot }}</p>
-      <p>{{ cfg.note }}</p>
-      <p>{{ LEGACY_NOTE }}</p>
-    </div>
   </div>
 </template>
 

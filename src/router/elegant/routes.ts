@@ -106,20 +106,25 @@ const businessRoutes: GeneratedRoute[] = NAV_MODULES.map((mod, i) => {
     path: `/${mod.key}`,
     component: 'layout.base',
     meta,
-    children: mod.children.map((page, j) => ({
-      name: `${mod.key}_${page.key}`,
-      path: `/${mod.key}/${page.key}`,
-      component: `view.${mod.key}_${page.key}`,
-      meta: {
-        title: page.title,
-        localIcon: 'nav-page',
-        order: j + 1,
-        moduleTitle: mod.title,
-        desc: page.desc,
-        index: page.index,
-        pageKey: `${mod.key}_${page.key}`
-      }
-    }))
+    children: mod.children.map((page, j) => {
+      // 归属未定但需保留原页面资产的路由：用 routeKey 还原原 name/path/pageKey
+      const rk = page.routeKey || `${mod.key}_${page.key}`;
+      const rp = page.routeKey ? `/${page.routeKey.replace(/_/g, '/')}` : `/${mod.key}/${page.key}`;
+      return {
+        name: rk,
+        path: rp,
+        component: `view.${rk}`,
+        meta: {
+          title: page.title,
+          localIcon: 'nav-page',
+          order: j + 1,
+          moduleTitle: mod.title,
+          desc: page.desc,
+          index: page.index,
+          pageKey: rk
+        }
+      };
+    })
   } as GeneratedRoute;
 });
 

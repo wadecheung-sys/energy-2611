@@ -174,10 +174,12 @@ const routeMap: RouteMap = {
 };
 
 // 业务路由由导航数据源动态合并，避免新增导航项时漏配
+// routeKey：归属未定但需保留原页面资产的路由，沿用原 name/path
 NAV_MODULES.forEach(mod => {
   routeMap[mod.key] = `/${mod.key}`;
   mod.children.forEach(page => {
-    routeMap[`${mod.key}_${page.key}`] = `/${mod.key}/${page.key}`;
+    const rk = page.routeKey || `${mod.key}_${page.key}`;
+    routeMap[rk] = page.routeKey ? `/${page.routeKey.replace(/_/g, '/')}` : `/${mod.key}/${page.key}`;
   });
 });
 

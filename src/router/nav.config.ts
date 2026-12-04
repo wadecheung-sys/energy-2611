@@ -1,23 +1,31 @@
 /**
  * 导航结构单一数据源
  * ----------------------------------------------------------------
- * 必要内容：来自《1新需求新系统-唐山港能耗系统模块20261014》表格中的「模块 / 功能列表」。
- * 其他内容：v4 中已实现但文档未列出、归属不确定的页面，统一挂在「其他」一级导航下，
- *           按《唐山港能源平台截图【标记】.docx》与原始工程路由拆成真实子路由，
- *           由 src/data/legacy-pages.ts 单一数据源生成，页面按原系统版式还原。
+ * 一级导航：以用户确认的 10 项为准，《系统模块》仅作借鉴；
+ *           顺序定稿，路由 key 暂保持不变，后续推进过程中逐步向当前语义靠拢。
+ *           2026-12-04 新增「数据监测」置于「数据台账」之前，承载水电油气能源采集（设备表计数据）。
+ * 「数据监测」：设备表计读数监测，页内按介质 Tab 切换水 / 电 / 油 / 气；
+ *           呈现表计编号、安装位置、上期/本期表底数、倍率、结算用量、采集时间与通讯状态。
+ * 「数据台账」：一级名 2026-12-04 定稿；本阶段做 6 个二级数据域
+ *           （汽油 / 柴油 / 电耗 / 水耗 / 作业量 / 绿电购电），内容后续逐页确认。
+ *           语义：按分公司、单位、班组的数据权限录入与查看基础数据，支持逐项编辑与表格导入。
+ * 2026-12-05：「其他」收纳桶按用户指令整体清空 —— 55 个原版还原页与 6 个迁入旧采集页全部删除，
+ *           连同该一级一并移除（一级 10 → 9）。原版页配置数据仍保留于 legacy-pages.ts，
+ *           供「能耗监测·报警管理」通过 MODULE_LEGACY_MAP 复用。
  * 内容分发：占位页统一入口 src/views/_builtin/placeholder/index.vue 按 meta.pageKey 分发。
  */
-import { OTHER_NAV_PAGES } from '@/data/legacy-pages';
 
 export interface NavPage {
   /** 页面路由 key（英文短名） */
   key: string;
   /** 菜单显示名 */
   title: string;
-  /** 功能简述（来自需求文档或 v4 页面清单） */
+  /** 功能简述 */
   desc: string;
   /** 「其他」模块的后续还原索引：页面名清单 */
   index?: string[];
+  /** 覆盖自动生成的路由 key：让归属未定的路由挂到「其他」菜单下，仍保留原地址与内容分发 */
+  routeKey?: string;
 }
 
 export interface NavModule {
@@ -49,31 +57,49 @@ export const NAV_MODULES: NavModule[] = [
     children: []
   },
   {
-    key: 'collection',
-    title: '能源采集',
-    localIcon: 'nav-collection',
-    desc: '水、电、油、气及生产数据的实时采集；含对接河港集团能源管理平台的重点设备实时电表数据',
+    key: 'monitor',
+    title: '数据监测',
+    localIcon: 'nav-monitor',
+    desc: '水电油气能源采集：设备表计读数（表底数）、倍率、结算用量与通讯状态监测',
     children: [
-      { key: 'water', title: '水实时采集', desc: '中水、循环水、混用水、含矿污水数据的实时采集展示' },
-      { key: 'electric', title: '电实时采集', desc: '电数据的实时采集展示' },
-      { key: 'oil', title: '油实时采集', desc: '油数据的实时采集展示' },
-      { key: 'gas', title: '气实时采集', desc: '气数据的实时采集展示' },
-      { key: 'production', title: '生产数据采集（吞吐量）', desc: '各单位根据固定格式每月录入吞吐量' },
-      { key: 'meters', title: '重点能耗设备实时电表数', desc: '对接河港集团能源管理平台（章节描述，非页面）：228 台大型港机每台实时电耗与电表通讯状态，具备报警提醒；5 台设备共用地井箱需单独计量' }
+      { key: 'meters', title: '水电油气能源采集', desc: '按介质查看设备表计的上期/本期表底数、倍率、结算用量与采集状态' }
+    ]
+  },
+  {
+    key: 'collection',
+    title: '数据台账',
+    localIcon: 'nav-collection',
+    desc: '按分公司、单位、班组的数据权限录入与查看基础数据；支持逐项编辑与表格导入，展示最新录入期、修改人与修改时间',
+    children: [
+      { key: 'gasoline', title: '汽油数据', desc: '汽油消耗量台账：按统计期逐项录入、编辑与导入' },
+      { key: 'diesel', title: '柴油数据', desc: '柴油消耗量台账：按统计期逐项录入、编辑与导入' },
+      { key: 'electricity', title: '电耗数据', desc: '电力消耗量台账：按统计期逐项录入、编辑与导入' },
+      { key: 'wateruse', title: '水耗数据', desc: '水量消耗台账：按统计期逐项录入、编辑与导入' },
+      { key: 'workload', title: '作业量数据', desc: '生产作业量台账：按统计期逐项录入、编辑与导入' },
+      { key: 'greenpower', title: '绿电购电', desc: '绿电购电量台账：按统计期逐项录入、编辑与导入' }
     ]
   },
   {
     key: 'analysis',
     title: '能耗分析',
     localIcon: 'nav-analysis',
-    desc: '占比、多维分析、空载、预警与考核',
+    desc: '占比、多维分析、空载与综合',
     children: [
       { key: 'proportion', title: '能源占比', desc: '水电油气占比分析（曲线、饼图、列表多元态）' },
       { key: 'report', title: '能耗报表', desc: '日月年能耗报表、定制化报表' },
-      { key: 'idle', title: '空载待机能耗统计', desc: '对接生产作业系统，自动统计重点设备空载及待机时长并计算能耗' },
-      { key: 'comprehensive', title: '综合能耗分析', desc: '按综合、公司级、设备、泊位区域、班组等维度的日月年总能耗、单吨能耗及横向纵向比对' },
-      { key: 'warning', title: '能耗预警', desc: '分公司、泊位、部门、班组、设备能耗超过预警值自动报警' },
-      { key: 'efficiency', title: '能效考核', desc: '可对重点设备考核，也可对班组、部门进行考核' }
+      { key: 'idle', title: '空载待机能耗统计' },
+      { key: 'comprehensive', title: '综合能耗分析' }
+    ]
+  },
+  {
+    key: 'meter',
+    title: '能耗监测',
+    localIcon: 'nav-meter',
+    desc: '集团-分公司-单位-班组四级组织架构的能流、报警与能效考核',
+    children: [
+      { key: 'data', title: '能耗数据', desc: '四级组织架构能流图，红色路径表示用能超标' },
+      { key: 'alarm_manage', title: '报警管理', desc: '报警位置、报警时间、状态与处理记录' },
+      { key: 'assessment', title: '能效考核', desc: '四级组织能耗目标完成值与超标统计' }
     ]
   },
   {
@@ -102,63 +128,35 @@ export const NAV_MODULES: NavModule[] = [
     ]
   },
   {
-    key: 'meter',
-    title: '电水表检测功能',
-    localIcon: 'nav-meter',
-    desc: '水电表数据与异常报警统计',
-    children: [
-      { key: 'data', title: '水电表数据', desc: '按变电所和各单位展示对应电表数据，变电所展示进出线占比率' },
-      { key: 'alarm', title: '电水表异常报警和统计', desc: '水电表维护界面，参照维保流程统计完好率、报警信息与修复完成时间' }
-    ]
-  },
-  {
-    key: 'permission',
-    title: '权限管理',
-    localIcon: 'nav-permission',
-    desc: '集团、分公司级权限',
-    children: [
-      { key: 'config', title: '权限配置', desc: '集团、分公司级权限管理' }
-    ]
-  },
-  {
     key: 'saving',
     title: '节能分析',
     localIcon: 'nav-saving',
-    desc: '文档标注「后续可以增加」的节能分析模块',
+    desc: '节能潜力诊断与节能成效评估',
     children: [
-      { key: 'electric', title: '电节能', desc: '功率因数评估、变压器负载率分析、谐波损耗分析' },
-      { key: 'water', title: '水节能', desc: '根据上下级水表用量计算合理损耗，过大发出预警，排查跑冒滴漏' },
-      { key: 'device', title: '重点设备能耗分析', desc: '监测卸船机、门机、皮带机空载损耗时间及能耗量，量化空载损耗占比' },
-      { key: 'diagnosis', title: '能耗异常诊断', desc: '能耗偏离基准值报警、单吨能耗预警' },
-      { key: 'report', title: '节能评估报告', desc: '定期（月、季度、年）自动生成节能评估报告' }
+      { key: 'potential', title: '节能潜力诊断', desc: '电能质量、水损、设备空载与单耗偏差的量化诊断、优先级排序与整改建议' },
+      { key: 'effect', title: '节能成效评估', desc: '节能量目标达成、节能措施台账、投资回收期与周期评估结论' }
     ]
   },
   {
     key: 'system',
     title: '系统管理',
     localIcon: 'nav-system',
-    desc: '报表管理、权限配置与操作记录（沿用 v4 系统管理模块）',
+    desc: '四级组织架构、用户与数据权限、折标系数与操作留痕',
     children: [
-      { key: 'report', title: '报表管理', desc: '公司 / 设备 / 线损 / 作业量 / 绿电五类数据源，支持定制报表模板与导出' },
-      { key: 'permission', title: '权限管理', desc: '集团、分公司级角色与用户权限配置' },
-      { key: 'logs', title: '操作记录', desc: '系统操作与集团推送日志留痕' }
+      { key: 'org', title: '组织架构', desc: '集团 / 分公司 / 单位 / 班组（A/B/C/D 四班倒）四级组织树与用能单元' },
+      { key: 'user', title: '用户管理', desc: '账号、角色与四级组织数据权限配置' },
+      { key: 'coefficient', title: '折算系数', desc: '电 / 水 / 油 / 气等能源品种折 tce 系数管理与试算' },
+      { key: 'logs', title: '操作日志', desc: '全模块操作留痕、结果追溯与审计' }
     ]
-  },
-  {
-    key: 'other',
-    title: '其他',
-    localIcon: 'nav-other',
-    desc: '归属不确定的既有工作成果：按截图标记文档与原系统路由拆成真实子路由，逐一按原版版式还原',
-    children: OTHER_NAV_PAGES.map(p => ({ key: p.key, title: p.title, desc: p.desc }))
   }
 ];
 
 /** 供运行时查找页面元信息（占位页展示用） */
-export const PAGE_META: Record<string, { moduleTitle: string; title: string; desc: string; index?: string[] }> = {};
+export const PAGE_META: Record<string, { moduleTitle: string; title: string; desc: string; index?: string[] }> = {}
 
 NAV_MODULES.forEach(mod => {
   mod.children.forEach(page => {
-    PAGE_META[`${mod.key}_${page.key}`] = {
+    PAGE_META[page.routeKey || `${mod.key}_${page.key}`] = {
       moduleTitle: mod.title,
       title: page.title,
       desc: page.desc,

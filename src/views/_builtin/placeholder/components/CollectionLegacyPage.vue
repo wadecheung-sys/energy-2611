@@ -13,7 +13,6 @@ import {
   LEGACY_AREAS,
   LEGACY_CHART_COLORS,
   LEGACY_DRILL,
-  LEGACY_NOTE,
   LEGACY_PIE_COLORS,
   MEDIA,
   MEDIA_ORDER,
@@ -31,11 +30,16 @@ const props = defineProps<{
   title: string;
   desc: string;
   moduleTitle: string;
+  /** 能耗分析·能源占比：水/电/油/气在同一页面内切换，不跳转路由 */
+  standalone?: boolean;
 }>();
 
 const router = useRouter();
 
+/** 合并页的当前介质由页内 Tab 维护；独立页仍按路由 pageKey 推导 */
+const innerMedium = ref<MediumKey>('electric');
 const medium = computed<MediumKey>(() => {
+  if (props.standalone) return innerMedium.value;
   const key = props.pageKey.replace('collection_', '');
   return (MEDIA_ORDER as string[]).includes(key) ? (key as MediumKey) : 'electric';
 });
@@ -77,6 +81,10 @@ function colorOf(i: number): string {
 function switchMedium(m: MediumKey) {
   if (m === medium.value) return;
   drill.value = null;
+  if (props.standalone) {
+    innerMedium.value = m;
+    return;
+  }
   router.push({ name: `collection_${m}` });
 }
 
@@ -366,7 +374,7 @@ function printPage() {
       >
         {{ MEDIA[m].tab }}
       </button>
-      <span class="legacy-page-title">{{ title }}</span>
+      <span class="legacy-page-title">{{ standalone ? MEDIA[medium].tab : title }}</span>
     </div>
 
     <!-- 原版筛选栏：区域 / 选择时间 / 选择日期 / 查询 -->
@@ -479,8 +487,6 @@ function printPage() {
         <div ref="lineEl" class="legacy-chart biz-chart"></div>
       </section>
     </div>
-
-    <p class="legacy-footnote">{{ LEGACY_NOTE }}</p>
   </div>
 </template>
 

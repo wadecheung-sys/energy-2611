@@ -7,7 +7,7 @@ const path = require('path')
 const ensureLogin = require('./login-helper.cjs')
 
 const ROOT = path.resolve(__dirname, '..')
-const URL = process.env.APP_URL || 'http://127.0.0.1:9527/'
+const URL = process.env.APP_URL || 'http://127.0.0.1:9725/'
 const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
 const port = 9700 + Math.floor(Math.random() * 200)
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sa_eng_'))
@@ -59,7 +59,7 @@ async function main () {
   for (let i = 0; i < READY_LOOPS; i++) {
     await ev("if (!location.hash.includes('/analysis/comprehensive')) { location.hash = '#/analysis/comprehensive' }")
     await sleep(600)
-    const ready = await ev("document.querySelectorAll('.n-submenu').length >= 9 && Boolean(document.querySelector('.biz-kpi-value'))")
+    const ready = await ev("document.querySelectorAll('.n-submenu').length >= 8 && Boolean(document.querySelector('.biz-kpi-value'))")
     if (ready === true) break
   }
   await sleep(Number(process.env.SETTLE_MS || 600))
@@ -88,31 +88,22 @@ async function main () {
   console.log('screenFrame=', screenFrame, 'dashboardSingleMenu=', dashSingle, 'sixSubPagesRemoved=', !/绿电模块|能源预测/.test(menuAll))
   await shot('engine-page-green.png')
 
-  // 「其他」真实子路由（原版版式还原页）
+  // 「其他」收纳桶已整体清空：一级分组不再存在，/other/* 旧路由不再渲染原版页
+  const otherGroups = await ev("Array.from(document.querySelectorAll('.n-submenu')).map(e => e.textContent.trim().split('\\n')[0])")
+  const otherGroupGone = !(otherGroups || []).some(x => x.includes('其他'))
   await go('/other/ce-elec', 900)
-  for (let i = 0; i < 30; i++) {
-    if (await ev("Boolean(document.querySelector('.lp-root') && document.querySelector('.lp-page-title'))") === true) break
-    await ev("if (!location.hash.includes('/other/ce-elec')) { location.hash = '#/other/ce-elec' }")
-    await sleep(400)
-  }
   const p2 = await ev("document.body.innerText")
   const lpRoot = await ev("Boolean(document.querySelector('.lp-root'))")
-  const lpRows = await ev("document.querySelectorAll('.lp-table tbody tr').length")
-  const lpTabs = await ev("document.querySelectorAll('.legacy-tab').length")
-  console.log('page2_has=', /公司用能/.test(p2), 'legacyTitle=', /用电分析/.test(p2), 'lpRoot=', lpRoot, 'lpRows=', lpRows, 'lpTabs=', lpTabs)
+  console.log('otherGroupGone=', otherGroupGone, 'otherRouteLpRoot=', lpRoot, 'legacyTitle=', /用电分析/.test(p2))
   await shot('engine-page-other.png')
 
-  // 章节描述「对接河港集团能源管理平台」不再是导航项，功能点并入「能源采集」
+  // 旧的 6 个采集路由随「其他」一并删除，不再渲染对应业务页
   await go('/collection/meters', 900)
-  for (let i = 0; i < 30; i++) {
-    if (await ev("Boolean(document.querySelector('.biz-kpi-value')) && document.body.innerText.includes('重点能耗设备实时电表数')") === true) break
-    await sleep(400)
-  }
   const p3 = await ev("document.body.innerText")
   console.log('groupLinkRemoved=', !/对接河港集团能源管理平台/.test(menuAll),
-    'metersPage=', /重点能耗设备实时电表数/.test(p3),
-    'collectionModule=', /能源采集/.test(p3),
-    'chapterAsNote=', /章节描述/.test(p3))
+    'metersPageRemoved=', !/重点能耗设备实时电表数/.test(p3),
+    'ledgerModule=', /数据台账/.test(p3),
+    'chapterAsNoteRemoved=', !/章节描述/.test(p3))
   await shot('engine-page-meters.png')
 
   console.log('errors=', errors.length, errors.slice(0, 6))

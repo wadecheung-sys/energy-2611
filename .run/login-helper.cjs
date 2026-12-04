@@ -17,8 +17,13 @@ module.exports = async function ensureLogin(ev, sleep, label = '') {
           const inputs = [...document.querySelectorAll('input')];
           const user = inputs.find(i => i.type !== 'password');
           const pwd = inputs.find(i => i.type === 'password');
+          const codeEl = document.querySelector('[data-captcha-code]');
+          const code = codeEl ? codeEl.getAttribute('data-captcha-code') : '';
+          const cap = inputs.find(i => /验证码/.test(i.placeholder || '')) ||
+            inputs.find(i => i !== user && i !== pwd && i.type !== 'password' && i.type !== 'checkbox');
           if (user) { user.value = 'admin'; user.dispatchEvent(new Event('input', { bubbles: true })); }
           if (pwd) { pwd.value = '123456'; pwd.dispatchEvent(new Event('input', { bubbles: true })); }
+          if (cap && code) { cap.value = code; cap.dispatchEvent(new Event('input', { bubbles: true })); }
           const btn = document.querySelector('button.n-button--primary-type.n-button--block') ||
             [...document.querySelectorAll('button')].find(b => /确定|确认|Confirm/i.test(b.textContent || ''));
           if (btn) btn.click();

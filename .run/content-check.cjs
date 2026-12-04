@@ -18,16 +18,18 @@ const netFail = []
 
 const PAGES = [
   ['analysis/comprehensive', '综合能耗分析', 'biz'],
-  ['collection/water', '水实时采集', 'legacy'],
-  ['collection/meters', '重点能耗设备实时电表数', 'biz'],
+  ['analysis/idle', '空载待机能耗统计', 'biz'],
+  ['dual-carbon/ledger', '碳排放台账', 'biz'],
   ['dual-carbon/emission', '碳排放', 'biz'],
   ['reports/company', '公司报表', 'biz'],
-  ['meter/data', '水电表数据', 'biz'],
-  ['saving/report', '节能评估报告', 'biz'],
-  ['system/report', '报表管理', 'biz'],
-  ['system/logs', '操作记录', 'biz']
+  ['reports/loss', '线损率报表', 'biz'],
+  ['analysis/report', '能耗报表', 'biz'],
+  ['reports/device', '重点能耗设备报表', 'biz'],
+  ['dual-carbon/decompose', '碳分解核算', 'biz']
 ]
 const BANNED = ['演示', 'mock', '模拟', '样例', '原型', 'demo', '假数据', '测试数据', '仅供']
+// 解释 / 溯源 / 口径文字：用户要求页面内全部清除，断言「一个都不许出现」
+const EXPLAIN = ['数据口径沿用', '还原自', '等比换算', '重采样', '自动对接 / 人工录入', '原系统溯源', '原始路由', '截图 image', '后续还原索引']
 
 async function main () {
   const chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage', '--no-first-run',
@@ -102,7 +104,7 @@ async function main () {
       rows: document.querySelectorAll('.legacy-table tbody tr').length,
       legend: document.querySelectorAll('.legacy-legend li').length,
       tools: document.querySelectorAll('.legacy-tools button').length,
-      note: t.includes('数据口径沿用既有业务层'),
+      explain: ${JSON.stringify(EXPLAIN)}.filter(w => t.includes(w)),
       banned: ${JSON.stringify(BANNED)}.filter(w => t.includes(w))
     };
   })()`
@@ -113,14 +115,14 @@ async function main () {
       kpis: document.querySelectorAll('.biz-kpi-value').length,
       canvas: document.querySelectorAll('.biz-chart canvas').length,
       rows: document.querySelectorAll('.n-data-table-tr').length,
-      note: t.includes('数据口径沿用既有业务层'),
+      explain: ${JSON.stringify(EXPLAIN)}.filter(w => t.includes(w)),
       banned: ${JSON.stringify(BANNED)}.filter(w => t.includes(w))
     };
   })()`
   const judge = (r, mode) => {
     if (!r || r.__err) return false
-    if (mode === 'legacy') return !!(r.title && r.tabs === 4 && r.canvas >= 3 && r.rows >= 7 && r.legend >= 10 && r.tools >= 6 && r.note && r.banned.length === 0)
-    return !!(r.title && r.kpis > 0 && r.canvas > 0 && r.rows > 1 && r.note && r.banned.length === 0)
+    if (mode === 'legacy') return !!(r.title && r.tabs === 4 && r.canvas >= 3 && r.rows >= 7 && r.legend >= 10 && r.tools >= 6 && r.explain.length === 0 && r.banned.length === 0)
+    return !!(r.title && r.kpis > 0 && r.canvas > 0 && r.rows > 1 && r.explain.length === 0 && r.banned.length === 0)
   }
 
   let okCount = 0
@@ -139,12 +141,12 @@ async function main () {
     if (ok) okCount++
     const d = r || {}
     if (mode === 'legacy') {
-      console.log(`  ${ok ? 'OK ' : 'BAD'} ${hash.padEnd(28)} tabs=${d.tabs} canvas=${d.canvas} rows=${d.rows} legend=${d.legend} tools=${d.tools} title=${d.title} note=${d.note} banned=${(d.banned || []).join(',') || '-'}`)
+      console.log(`  ${ok ? 'OK ' : 'BAD'} ${hash.padEnd(28)} tabs=${d.tabs} canvas=${d.canvas} rows=${d.rows} legend=${d.legend} tools=${d.tools} title=${d.title} explain=${(d.explain || []).join(',') || '-'} banned=${(d.banned || []).join(',') || '-'}`)
     } else {
-      console.log(`  ${ok ? 'OK ' : 'BAD'} ${hash.padEnd(28)} kpis=${d.kpis} canvas=${d.canvas} rows=${d.rows} title=${d.title} note=${d.note} banned=${(d.banned || []).join(',') || '-'}`)
+      console.log(`  ${ok ? 'OK ' : 'BAD'} ${hash.padEnd(28)} kpis=${d.kpis} canvas=${d.canvas} rows=${d.rows} title=${d.title} explain=${(d.explain || []).join(',') || '-'} banned=${(d.banned || []).join(',') || '-'}`)
     }
     if (hash === 'analysis/comprehensive') await shot('content-energy.png')
-    if (hash === 'system/report') await shot('content-system.png')
+    if (hash === 'reports/device') await shot('content-system.png')
   }
   console.log('contentPagesOK=', okCount, '/', PAGES.length)
 
@@ -162,9 +164,13 @@ async function main () {
   )
   await go('/dashboard', PAGE_WAIT, false)
   const dash = await ev("Boolean(document.querySelector('iframe[title*=\"数据大屏\"]'))")
-  await go('/other/ce-elec')
-  const other = await ev("Boolean(document.querySelector('.lp-root')) && document.querySelectorAll('.lp-table tbody tr').length > 0")
-  console.log('dashboardScreen=', dash, 'dashboardSingleMenu=', dashMenuSingle, 'otherLegacyPage=', other)
+  // 「其他」收纳桶已整体清空：回到后台业务页后，菜单中不得再出现该一级分组
+  await go('/analysis/comprehensive')
+  const submenuTitles = await ev("Array.from(document.querySelectorAll('.n-submenu')).map(e => e.textContent.trim().split('\\n')[0])")
+  const otherRemoved = !(submenuTitles || []).some(x => x.includes('其他'))
+  await go('/other/ce-elec', PAGE_WAIT, false)
+  const otherRouteDead = await ev("!Boolean(document.querySelector('.lp-root'))")
+  console.log('dashboardScreen=', dash, 'dashboardSingleMenu=', dashMenuSingle, 'otherModuleRemoved=', otherRemoved, 'otherRouteDead=', otherRouteDead)
 
   console.log('errors=', errors.length, errors.slice(0, 5))
   console.log('netFail=', netFail.length, netFail.slice(0, 3))

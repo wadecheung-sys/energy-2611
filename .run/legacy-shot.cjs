@@ -1,4 +1,5 @@
-// 单页稳定截图：打开指定 other 子路由，等待动画与 ECharts 完成后截图
+// 单页稳定截图：对仍保留原版版式的正式页截图（「其他」55 页已整体删除）
+// 用法：SHOT_PAGES=meter/alarm_manage,analysis/proportion node .run/legacy-shot.cjs
 const { spawn } = require('child_process')
 const http = require('http')
 const fs = require('fs')
@@ -8,7 +9,7 @@ const ensureLogin = require('./login-helper.cjs')
 
 const ROOT = path.resolve(__dirname, '..')
 const URL = process.env.APP_URL || 'http://127.0.0.1:9725/'
-const PAGES = (process.env.SHOT_PAGES || 'ge-monitor,ue-carbon-code,ce-efficiency,rp-company').split(',')
+const PAGES = (process.env.SHOT_PAGES || 'meter/alarm_manage,analysis/proportion').split(',')
 const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
 const port = 9700 + Math.floor(Math.random() * 200)
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sa_lshot_'))
@@ -41,16 +42,17 @@ async function main () {
   await send('Page.navigate', { url: URL })
   await ensureLogin(ev, sleep, 'legacy-shot')
 
-  for (const key of PAGES) {
-    await ev(`location.hash = '#/other/${key}'`)
+  for (const hash of PAGES) {
+    await ev(`location.hash = '#/${hash}'`)
     for (let i = 0; i < 40; i++) {
-      if (await ev("Boolean(document.querySelector('.lp-root')) && getComputedStyle(document.querySelector('.lp-root')).opacity === '1'") === true) break
+      if (await ev("Boolean(document.querySelector('.lp-root') || document.querySelector('.legacy-tab'))") === true) break
       await sleep(400)
     }
-    await sleep(1800) // 等待淡入动画与 ECharts 绘制完成
-    await shot(`legacy-final-${key}.png`)
-    const info = await ev(`(() => ({ root: document.querySelectorAll('.lp-root').length, canvas: document.querySelectorAll('.legacy-chart canvas').length, rows: document.querySelectorAll('.lp-table tbody tr').length }))()`)
-    console.log('shot', key, JSON.stringify(info))
+    await sleep(1800)
+    const name = `legacy-final-${hash.replace(/\//g, '-')}.png`
+    await shot(name)
+    const info = await ev(`(() => ({ root: document.querySelectorAll('.lp-root').length, canvas: document.querySelectorAll('.legacy-chart canvas').length, rows: document.querySelectorAll('.legacy-table tbody tr').length }))()`)
+    console.log('shot', hash, name, JSON.stringify(info))
   }
   try { chrome.kill() } catch (e) {}
   process.exit(0)

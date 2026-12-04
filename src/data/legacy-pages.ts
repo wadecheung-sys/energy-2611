@@ -83,7 +83,7 @@ const AREA_TREE = [
 ];
 const TEAM_TYPES = ['全部', 'A1班', 'A2班', 'A班', 'B1班', 'B2班', 'B班', '班组', 'A'];
 const REPORT_TABS = ['分时报表', '日报表(kwh)', '月报表(kwh)', '年报表(kwh)'];
-const NOTE_BASE = '数据口径沿用既有业务层；图表与明细表按原系统版式还原，统计口径与真实接口属联调边界。';
+const NOTE_BASE = '';
 
 /** 组默认配置 + 页面清单，避免逐页重复声明 */
 interface GroupDef {
@@ -278,7 +278,7 @@ export const LEGACY_GROUPS: GroupDef[] = [
     fields: ['id', 'name', 'kind', 'cur', 'prev', 'yoy', 'status'],
     tools: ['下载', '打印'],
     extra: 'pagination',
-    note: '清单有、截图无的模块按既有业务层独立生成；版式沿用原系统蓝色表头表格规范。',
+    note: '',
     pages: [
       ['ca-comprehensive', '综合能耗分析', '—', 'v4 · energyAnalysis:company', { handler: 'energyAnalysis:company' }],
       ['ca-rank', '能耗排名', '—', 'v4 · rank', { handler: 'rank' }],
@@ -320,7 +320,11 @@ export const LEGACY_GROUPS: GroupDef[] = [
 /** pageKey（other_<key>） → 页面配置 */
 export const LEGACY_PAGES: Record<string, LegacyPageConfig> = {};
 
-/** 供 nav.config.ts 生成「其他」一级导航下的真实子路由 */
+/**
+ * 原供 nav.config.ts 生成「其他」一级下的真实子路由。
+ * 2026-12-05「其他」已按用户指令整体清空，本数组不再被导航引用；
+ * LEGACY_PAGES 全量配置仍保留，供「能耗监测·报警管理」经 MODULE_LEGACY_MAP 复用。
+ */
 export const OTHER_NAV_PAGES: Array<{ key: string; title: string; desc: string }> = [];
 
 LEGACY_GROUPS.forEach(g => {
@@ -348,7 +352,7 @@ LEGACY_GROUPS.forEach(g => {
     OTHER_NAV_PAGES.push({
       key,
       title: `${g.group} · ${title}`,
-      desc: `原系统页面：${g.group} / ${title}；原始路由 ${legacyRoute}；截图 ${screenshot}。${cfg.note}`
+      desc: `${g.group} / ${title}`
     });
   });
 });
@@ -370,27 +374,23 @@ export const MODULE_LEGACY_MAP: Record<string, string> = {
   analysis_proportion: 'other_ce-efficiency',
   analysis_report: 'other_rp-elec',
   analysis_comprehensive: 'other_ue-analysis',
-  analysis_warning: 'other_sys-alarm',
-  analysis_efficiency: 'other_as-result',
   // 需求「能耗报表」
   reports_regular: 'other_rp-elec',
   reports_company: 'other_rp-company',
   reports_device: 'other_rp-handling',
   reports_loss: 'other_ca-loss-report',
-  // 需求「电水表检测功能」
-  meter_data: 'other_de-elec',
-  meter_alarm: 'other_sys-alarm',
+  // 需求「能耗监测·报警管理」= 截图「系统管理·报警管理」，直接呈现该原版页
+  meter_alarm_manage: 'other_sys-alarm',
   // 需求「权限管理」
   permission_config: 'other_sys-permission'
 };
 
-/** 清单有、截图无 → 独立生成（沿用 BusinessPage 既有成果）的页面说明 */
+/** 未配截图对应的页面清单 */
 export const INDEPENDENT_PAGES = [
   'analysis_idle（空载待机能耗统计）',
   'dual-carbon_emission / factors / decompose / ledger / traceability（双碳管理 5 页）',
-  'saving_electric / water / device / diagnosis / report（节能分析 5 页）',
-  'collection_meters（重点能耗设备实时电表数）',
-  'system_report / permission / logs（系统管理）',
+  'saving_potential / saving_effect（节能分析 2 页）',
+  'system_org / user / coefficient / logs（系统管理 4 页）',
   '首页驾驶舱与数据大屏（已完成，不改动）'
 ];
 

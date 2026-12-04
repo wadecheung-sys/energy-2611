@@ -275,6 +275,3 @@ export function buildLegacyModel(medium: MediumKey, period: LegacyPeriod): Legac
   };
 }
 
-export const LEGACY_NOTE =
-  '数据口径沿用既有业务层；本页版式与数值还原自原系统「用电分析」页（analysisPage.vue），' +
-  '水/油/气介质按既有业务层今日量等比换算，日/年周期按原版月口径重采样；数据通道：自动对接 / 人工录入。';
