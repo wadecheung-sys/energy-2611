@@ -24,28 +24,74 @@ export interface ContentModel {
   note: string;
 }
 
-/** 字段中文名（表格列头 / KPI 标签） */
+/** 字段中文名（表格列头 / KPI 标签）：界面不得出现英文字段名 */
 const LABELS: Record<string, string> = {
-  name: '名称', company: '分公司', companyName: '单位', type: '类型', kind: '类别',
+  // 基础标识
+  id: '序号', name: '名称', company: '分公司', companyName: '单位', type: '类型', kind: '类别',
   level: '层级', status: '状态', code: '编号', sub: '变电所', berth: '泊位',
-  reading: '读数', ratio: '倍率/占比', sync: '同步时间', time: '时间', unit: '单位',
+  reading: '读数', ratio: '倍率/占比', sync: '同步时间', syncTime: '同步时间', time: '时间',
+  unit: '单位', score: '考核得分', grade: '等级', rank: '排名', order: '排序',
+  label: '名称', title: '标题', summary: '汇总', info: '说明', detail: '详情',
+  content: '内容', desc: '描述', scope: '适用范围', source: '数据来源',
+  // 能源与能耗
   elec: '用电量', water: '用水量', gas: '用气量', oil: '用油量', oilTon: '用油(吨)',
   tce: '折标煤', throughput: '吞吐量', perTon: '单吨能耗', gb: '国标值',
-  target: '目标值', rate: '完成率(%)', yoy: '同比(%)', mom: '环比(%)',
-  value: '数值', limit: '预警阈值', energy: '能源', total: '合计', prev: '同期值',
-  cost: '成本(万元)', elecCost: '电费', waterCost: '水费', gasCost: '气费', oilCost: '油费',
-  tcePerTon: '单吨折标', gap: '与国标差距(%)', count: '数量', rank: '排名',
-  output: '出力', cap: '装机', today: '当日', carbon: '节碳量', key: '分类',
-  month: '月份', date: '日期', source: '数据来源', generated: '生成时间',
-  title: '标题', summary: '汇总', warningDevices: '预警设备', dept: '部门',
-  teams: '班组', cycle: '周期', info: '说明', role: '角色', user: '用户',
-  operate: '操作', content: '内容', operator: '操作人', result: '结果',
+  target: '目标值', quota: '定额', actual: '实际值', previous: '上期值', prev: '同期值',
+  rate: '完成率(%)', yoy: '同比(%)', mom: '环比(%)', elecYoy: '用电同比(%)',
+  value: '数值', limit: '预警阈值', energy: '能源', total: '合计', totalLabel: '合计项',
+  cost: '成本(万元)', avgCost: '平均成本', elecCost: '电费', waterCost: '水费', gasCost: '气费', oilCost: '油费',
+  tcePerTon: '单吨折标', gap: '与国标差距(%)', count: '数量',
+  output: '出力', cap: '装机', capUnit: '装机单位', outputUnit: '出力单位', today: '当日',
+  carbon: '碳排放量', carbonBasis: '核算依据', key: '分类',
+  month: '月份', date: '日期', week: '星期', generated: '生成时间',
+  warningDevices: '预警设备', dept: '部门', depts: '部门数', teams: '班组', cycle: '周期',
+  role: '角色', user: '用户', uname: '账号', operate: '操作', operator: '操作人', result: '结果',
   cur: '本期', prevValue: '同期', limitValue: '阈值', avgGap: '平均差距',
   ok: '达标数', over: '超标数', greenKwh: '绿电量', greenCarbon: '绿电节碳',
   greenRate: '清洁能源使用率', intensity: '碳排放强度', s1: '范围一', s2: '范围二',
   totalTce: '折标煤合计', entered: '已录入', ratioValue: '占比',
-  pv: '光伏', wind: '风电', shore: '岸电', storage: '储能', purchase: '外购绿电'
+  pv: '光伏', wind: '风电', shore: '岸电', storage: '储能', purchase: '外购绿电',
+  // 因子库 / 台账
+  activity: '核算活动', factor: '排放因子', category: '能源类别', updated: '更新日期',
+  builtin: '内置来源', factorLabel: '因子名称', caption: '说明', basis: '核算依据',
+  exceed: '超限状态', foreign: '外贸', domestic: '内贸',
+  // 配电 / 线损
+  inbound: '进线电量', outbound: '出线电量', loss: '线损电量', lossRate: '线损率',
+  loopCount: '回路数量', loops: '回路', room: '配电室', prevRate: '上期线损率',
+  online: '在线数', offline: '离线数', normal: '正常数', fault: '故障数', integ: '完整率',
+  batch: '批次', success: '成功数', fail: '失败数', retry: '重试次数',
+  hours: '时长', last: '最后登录', lastPush: '最后推送', leader: '负责人',
+  org: '所属组织', parent: '上级', roles: '角色', users: '人员数', phone: '联系电话',
+  meter: '表计', alarm: '报警', alarms: '报警数', owner: '责任人', flow: '流程',
+  fixTime: '处理时间', intact: '完好率', avgHours: '平均时长',
+  oldMeter: '旧表底数', newMeter: '新表底数', asset: '资产编号', install: '安装日期',
+  commission: '投运日期', power: '功率', dayKwh: '日用电量', push: '推送状态',
+  day: '日期', night: '夜班', changed: '调整状态', letter: '班组代号', offset: '相位偏移',
+  // 空载 / 诊断 / 节能
+  runH: '运行小时', idleH: '空载小时', idleRatio: '空载率', kwh: '用电量',
+  idleKwh: '空载电量', idleEnergyRatio: '空载能耗占比', wasteTce: '浪费折标煤',
+  saveKwh: '可节约电量', saveTce: '可节约折标煤', savedKwh: '已节约电量', savedTce: '已节约折标煤',
+  kwhPerHour: '小时用电量', base: '基准值', dev: '偏差', threshold: '判定阈值',
+  cause: '原因', advice: '建议', advices: '整改建议', device: '设备',
+  self: '自发自用', gen: '发电量', discharge: '放电量',
+  // 报表 / 统计期
+  periodKey: '统计期', period: '统计期', ptype: '报表类型',
+  months: '月份数', voyages: '航次', trucks: '车次', yearTotal: '全年合计',
+  defaultForeign: '外贸默认值', defaultDomestic: '内贸默认值',
+  near: '临界数', top: '排名靠前', history: '历史记录', categories: '分类',
+  data: '数据', dim: '维度', series: '趋势', trend: '趋势', page: '页码', size: '每页条数',
+  syncCount: '同步总数', syncFail: '同步失败数', perTonChange: '单吨变化',
+  color1: '配色一', color2: '配色二', cumulative: '累计值', year: '年份',
+  ack: '确认状态', acked: '已确认', idle: '空载', faultCount: '故障数', charger: '充电桩'
 };
+
+/** 兜底序号：任何未登记字段都不得把英文键名暴露到界面 */
+const FALLBACK_LABELS = new Map<string, string>();
+function labelOf(key: string): string {
+  if (LABELS[key]) return LABELS[key];
+  if (!FALLBACK_LABELS.has(key)) FALLBACK_LABELS.set(key, `统计项 ${FALLBACK_LABELS.size + 1}`);
+  return FALLBACK_LABELS.get(key)!;
+}
 
 /** 单位后缀（KPI 展示用） */
 const UNITS: Record<string, string> = {
@@ -73,13 +119,17 @@ function fmt(v: any): string {
   return String(v);
 }
 
-function labelOf(key: string): string {
-  return LABELS[key] || key.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase());
-}
-
 const SKIP_KPI_KEYS = new Set([
   'ptype', 'period', 'page', 'size', 'dim', 'kind', 'type', 'source', 'greenType',
   'label', 'title', 'date', 'month', 'unit', 'generated', 'archive', 'meta', '__error'
+]);
+
+/** 标识 / 比率 / 评分类字段不做「合计」，避免出现无意义的英文合计卡（如 Id·合计、Score·合计） */
+const NO_SUM_KEYS = new Set([
+  'id', 'code', 'rank', 'order', 'score', 'grade', 'yoy', 'mom', 'elecYoy', 'rate', 'ratio',
+  'perTon', 'perTonChange', 'intensity', 'lossRate', 'prevRate', 'idleRatio', 'idleEnergyRatio',
+  'greenRate', 'integ', 'intact', 'sync', 'syncTime', 'time', 'date', 'month', 'status',
+  'page', 'size', 'level', 'unit', 'limit', 'limitValue', 'avgGap', 'gap', 'attendance'
 ]);
 
 /** KPI：优先 summary 里的数值，再补顶层数值字段，最后用明细表数值列合计补齐 */
@@ -104,6 +154,7 @@ function buildKpis(data: any, table: TableSpec | null): KpiItem[] {
   if (out.length < 3 && table && table.rows.length > 1) {
     for (const col of table.columns) {
       if (out.length >= 5) break;
+      if (NO_SUM_KEYS.has(col.key)) continue;
       const vals = table.rows.map(r => r[col.key]).filter(isNum);
       if (vals.length < 2) continue;
       const label = `${labelOf(col.key)}·合计`;
@@ -113,6 +164,13 @@ function buildKpis(data: any, table: TableSpec | null): KpiItem[] {
   }
   return out;
 }
+
+/** 单位列中文名（表格展示用） */
+const UNIT_CN: Record<string, string> = {
+  MWp: '兆瓦峰值', MW: '兆瓦', MWh: '兆瓦时', MVA: '兆伏安',
+  kW: '千瓦', kWh: '千瓦时', kvar: '千乏', kV: '千伏',
+  t: '吨', kg: '千克', L: '升', 'm³': '立方米', m3: '立方米'
+};
 
 /** 明细表：优先 list / rows，其次任意对象数组 */
 function buildTable(data: any): TableSpec | null {
@@ -127,7 +185,17 @@ function buildTable(data: any): TableSpec | null {
 
   const keys = Object.keys(rows[0]).filter(k => !k.startsWith('_')).slice(0, 10);
   const columns = keys.map(k => ({ key: k, title: labelOf(k) }));
-  return { columns, rows: rows.slice(0, 40) };
+  // 单元格值中文化：分类键、单位列、台账编号前缀，避免界面出现英文字段值
+  const cnRows = rows.slice(0, 40).map(r => {
+    const o: Record<string, any> = { ...r };
+    if (typeof o.key === 'string' && LABELS[o.key]) o.key = LABELS[o.key];
+    for (const k of ['capUnit', 'outputUnit']) {
+      if (typeof o[k] === 'string' && UNIT_CN[o[k]]) o[k] = UNIT_CN[o[k]];
+    }
+    if (typeof o.code === 'string') o.code = o.code.replace(/^CM-/, '碳账-').replace(/^TG-/, '唐港-');
+    return o;
+  });
+  return { columns, rows: cnRows };
 }
 
 /** 把 {name,value} 数组转成饼图数据 */
@@ -139,7 +207,7 @@ function toPie(arr: Record<string, any>[]): { name: string; value: number }[] | 
   return arr
     .filter(r => isNum(r[valueKey]))
     .slice(0, 10)
-    .map(r => ({ name: String(r[nameKey] ?? LABELS[r.key] ?? '其他'), value: r[valueKey] }));
+    .map(r => ({ name: String(r[nameKey] ?? (r.key ? labelOf(String(r.key)) : '其他')), value: r[valueKey] }));
 }
 
 function buildCharts(data: any, table: TableSpec | null, pageTitle: string): ChartSpec[] {
@@ -177,7 +245,7 @@ function buildCharts(data: any, table: TableSpec | null, pageTitle: string): Cha
     let pie: { name: string; value: number }[] | null = null;
     if (isObjArray(v)) pie = toPie(v);
     else if (v && typeof v === 'object' && !Array.isArray(v)) {
-      pie = Object.entries(v).filter(([, x]) => isNum(x)).map(([key, x]) => ({ name: LABELS[key] || key, value: x as number }));
+      pie = Object.entries(v).filter(([, x]) => isNum(x)).map(([key, x]) => ({ name: labelOf(key), value: x as number }));
     }
     if (pie && pie.length >= 2) {
       charts.push({ type: 'pie', title: `${pageTitle} · 构成`, categories: [], series: [], pie });

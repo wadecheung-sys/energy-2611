@@ -323,7 +323,7 @@ export const LEGACY_PAGES: Record<string, LegacyPageConfig> = {};
 /**
  * 原供 nav.config.ts 生成「其他」一级下的真实子路由。
  * 2026-12-05「其他」已按用户指令整体清空，本数组不再被导航引用；
- * LEGACY_PAGES 全量配置仍保留，供「能耗监测·报警管理」经 MODULE_LEGACY_MAP 复用。
+ * 2026-12-07「能耗监测·能耗报警」改为专用页，LEGACY_PAGES 全量配置仅作底层保留供回退。
  */
 export const OTHER_NAV_PAGES: Array<{ key: string; title: string; desc: string }> = [];
 
@@ -379,7 +379,7 @@ export const MODULE_LEGACY_MAP: Record<string, string> = {
   reports_company: 'other_rp-company',
   reports_device: 'other_rp-handling',
   reports_loss: 'other_ca-loss-report',
-  // 需求「能耗监测·报警管理」= 截图「系统管理·报警管理」，直接呈现该原版页
+  // 「能耗监测·能耗报警」已改为专用页（报警值/阈值/报警类型），此映射仅保留原版配置索引供回退
   meter_alarm_manage: 'other_sys-alarm',
   // 需求「权限管理」
   permission_config: 'other_sys-permission'
@@ -390,7 +390,7 @@ export const INDEPENDENT_PAGES = [
   'analysis_idle（空载待机能耗统计）',
   'dual-carbon_emission / factors / decompose / ledger / traceability（双碳管理 5 页）',
   'saving_potential / saving_effect（节能分析 2 页）',
-  'system_org / user / coefficient / logs（系统管理 4 页）',
+  'system_org / user / coefficient / logs / alarm（系统管理 5 页）',
   '首页驾驶舱与数据大屏（已完成，不改动）'
 ];
 

@@ -1,7 +1,7 @@
 // 「其他」55 个原版还原页 —— 整体清空验收（2026-12-05）
 // 用户指令「其他路由下内容全部删除」：55 个 /other/* 旧路由全部移除，一级分组不再存在。
 // 检查：源码无 other 模块定义、菜单 8 个分组且无「其他」、55 个旧路由逐一不再渲染 .lp-root、
-//       报警管理正式页仍复用原版配置正常渲染、0 异常 / 0 网络失败。
+//       能耗监测·能耗报警页正常渲染（报警值/阈值/报警类型）、0 异常 / 0 网络失败。
 const { spawn } = require('child_process')
 const http = require('http')
 const fs = require('fs')
@@ -91,20 +91,26 @@ async function main () {
   }
   console.log('oldOtherRoutesDead=', dead, '/', KEYS.length, 'alive=', JSON.stringify(alive))
 
-  // 3) 报警管理正式页仍复用原版配置（删除「其他」不得破坏它）
-  await go('meter/alarm_manage', "Boolean(document.querySelector('.lp-root'))")
+  // 3) 能耗监测·能耗报警页（删除「其他」不得破坏这一正式页）
+  await go('meter/alarm_manage', "Boolean(document.querySelector('.ea-page'))")
   const alarm = await ev(`(() => {
     const t = document.body.innerText;
     return {
-      title: t.includes('报警管理'),
-      root: Boolean(document.querySelector('.lp-root')),
-      rows: document.querySelectorAll('.lp-table tbody tr').length,
+      title: t.includes('能耗报警'),
+      root: Boolean(document.querySelector('.ea-page')),
+      heads: Array.from(document.querySelectorAll('.sy-table thead th')).map(e => e.textContent.trim()),
+      rows: document.querySelectorAll('.sy-table tbody tr').length,
+      types: Array.from(document.querySelectorAll('.ea-type')).map(e => e.textContent.trim()),
+      badNumber: /NaN|undefined|Infinity/.test(t),
       explain: ${JSON.stringify(EXPLAIN)}.filter(w => t.includes(w)),
       banned: ${JSON.stringify(BANNED)}.filter(w => t.includes(w))
     };
   })()`)
-  const alarmOK = alarm.title && alarm.root && alarm.rows > 0 && alarm.explain.length === 0 && alarm.banned.length === 0
-  console.log('alarmReuseOK=', alarmOK, JSON.stringify(alarm))
+  const alarmOK = alarm.title && alarm.root && alarm.rows > 0 &&
+    ['报警值', '阈值', '报警类型'].every(h => alarm.heads.includes(h)) &&
+    alarm.types.includes('能源单耗') && alarm.types.includes('能耗总耗') &&
+    !alarm.badNumber && alarm.explain.length === 0 && alarm.banned.length === 0
+  console.log('energyAlarmOK=', alarmOK, JSON.stringify(alarm))
   await shot('legacy-clean.png')
 
   const pass = Object.values(navStatic).every(Boolean) && groups === 8 && otherGone &&

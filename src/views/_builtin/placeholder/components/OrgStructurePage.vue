@@ -1,12 +1,17 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import {
-  SYS_ORG_TREE,
-  SYS_ORG_BY_ID,
   SYS_LEVEL_NAMES,
-  SHIFT_NAMES,
-  sysChildrenOf,
-  sysDescendants,
+  orgStore,
+  orgById,
+  orgChildrenOf,
+  orgPathOf,
+  orgLevelCounts,
+  nextLevelOf,
+  addOrg,
+  updateOrg,
+  removeOrg,
+  toggleOrg,
   type SysOrg
 } from '@/data/system-pages';
 
@@ -19,26 +24,14 @@ const props = defineProps<{
 }>();
 
 const keyword = ref('');
-const activeLevel = ref<0 | 1 | 2 | 3 | 4>(0);
 const selected = ref('g0');
 const expanded = ref<Set<string>>(new Set(['g0', 'b1', 'b1-u1', 'b2']));
+const dialogMode = ref<'add' | 'edit' | null>(null);
+const editId = ref('');
+const error = ref('');
+const toast = ref('');
+const form = reactive({ code: '', name: '', leader: '', status: '在用' as '在用' | '停用' });
 
-const LEVEL_TABS: Array<{ key: 0 | 1 | 2 | 3 | 4; label: string }> = [
-  { key: 0, label: '全部层级' },
-  { key: 1, label: '集团' },
-  { key: 2, label: '分公司' },
-  { key: 3, label: '单位' },
-  { key: 4, label: '班组' }
-];
-
-function fmt(n: number): string {
-  return Number(n || 0).toLocaleString('zh-CN');
-}
-
-/** 四级节点计数 */
-const levelCounts = computed(() => [1, 2, 3, 4].map(lv => SYS_ORG_TREE.filter(n => n.level === lv).length));
-
-/** 左树可见行（扁平渲染，按展开状态） */
 interface TreeLine {
   id: string;
   name: string;
@@ -47,40 +40,47 @@ interface TreeLine {
   hasChildren: boolean;
   open: boolean;
   active: boolean;
+  status: string;
 }
+
 const treeLines = computed<TreeLine[]>(() => {
   const out: TreeLine[] = [];
   const walk = (id: string, depth: number) => {
-    const node = SYS_ORG_BY_ID[id];
-    const kids = sysChildrenOf(id);
-    const open = expanded.value.has(id);
+    const node = orgById(id);
+    if (!node) return;
+    const kids = orgChildrenOf(id);
     out.push({
       id,
       name: node.name,
       level: node.level,
       depth,
       hasChildren: kids.length > 0,
-      open,
-      active: selected.value === id
+      open: expanded.value.has(id),
+      active: selected.value === id,
+      status: node.status
     });
-    if (open) kids.forEach(k => walk(k.id, depth + 1));
+    if (expanded.value.has(id)) kids.forEach(k => walk(k.id, depth + 1));
   };
   walk('g0', 0);
   return out;
 });
 
-/** 右侧表格：当前选中范围 + 层级筛选 + 关键字 */
-const rows = computed<SysOrg[]>(() => {
-  const scope = new Set(sysDescendants(selected.value));
-  const kw = keyword.value.trim();
-  return SYS_ORG_TREE.filter(n => scope.has(n.id))
-    .filter(n => activeLevel.value === 0 || n.level === activeLevel.value)
-    .filter(n => !kw || n.name.includes(kw) || n.code.toLowerCase().includes(kw.toLowerCase()) || n.leader.includes(kw));
-});
+const current = computed(() => orgById(selected.value) || orgStore.list[0]);
+const currentLevelName = computed(() => SYS_LEVEL_NAMES[current.value.level - 1]);
+const nextLevel = computed(() => nextLevelOf(selected.value));
+const nextLevelName = computed(() => (nextLevel.value ? SYS_LEVEL_NAMES[nextLevel.value - 1] : '班组为末级'));
+const counts = computed(() => orgLevelCounts());
 
-const current = computed(() => SYS_ORG_BY_ID[selected.value] || SYS_ORG_BY_ID.g0);
-const childrenCount = computed(() => sysChildrenOf(selected.value).length);
-const meterTotal = computed(() => rows.value.reduce((s, n) => s + n.meters, 0));
+/** 关键字搜索时列出全树匹配项；否则列出当前节点的直接下级 */
+const rows = computed<SysOrg[]>(() => {
+  const kw = keyword.value.trim().toLowerCase();
+  if (kw) {
+    return orgStore.list.filter(n =>
+      n.code.toLowerCase().includes(kw) || n.name.toLowerCase().includes(kw) || n.leader.includes(kw)
+    );
+  }
+  return orgChildrenOf(selected.value);
+});
 
 function toggle(id: string) {
   const next = new Set(expanded.value);
@@ -90,27 +90,89 @@ function toggle(id: string) {
 }
 function pick(id: string) {
   selected.value = id;
+  const next = new Set(expanded.value);
+  next.add(id);
+  expanded.value = next;
 }
 function expandAll() {
-  expanded.value = new Set(SYS_ORG_TREE.filter(n => n.level < 4 && sysChildrenOf(n.id).length > 0).map(n => n.id));
+  expanded.value = new Set(orgStore.list.filter(n => n.level < 4 && orgChildrenOf(n.id).length > 0).map(n => n.id));
 }
 function collapseAll() {
   expanded.value = new Set(['g0']);
 }
-
+function flash(msg: string) {
+  toast.value = msg;
+  window.setTimeout(() => { toast.value = ''; }, 4000);
+}
+function openAdd() {
+  if (!nextLevel.value) return;
+  dialogMode.value = 'add';
+  editId.value = '';
+  error.value = '';
+  form.code = '';
+  form.name = '';
+  form.leader = '';
+  form.status = '在用';
+}
+function openEdit(n: SysOrg) {
+  dialogMode.value = 'edit';
+  editId.value = n.id;
+  error.value = '';
+  form.code = n.code;
+  form.name = n.name;
+  form.leader = n.leader;
+  form.status = n.status;
+}
+function closeDialog() {
+  dialogMode.value = null;
+  error.value = '';
+}
+function save() {
+  error.value = '';
+  if (!form.code.trim() || !form.name.trim()) {
+    error.value = '请填写组织编码与组织名称';
+    return;
+  }
+  const duplicate = orgStore.list.some(n => n.code === form.code.trim() && n.id !== editId.value);
+  if (duplicate) {
+    error.value = '组织编码已存在，请更换';
+    return;
+  }
+  if (dialogMode.value === 'add') {
+    const item = addOrg({
+      parent: selected.value,
+      code: form.code.trim(),
+      name: form.name.trim(),
+      leader: form.leader.trim() || '—',
+      status: form.status
+    });
+    if (item) {
+      const next = new Set(expanded.value);
+      next.add(selected.value);
+      expanded.value = next;
+      flash(`已新增${SYS_LEVEL_NAMES[item.level - 1]}：${item.name}`);
+    }
+  } else {
+    updateOrg(editId.value, {
+      code: form.code.trim(),
+      name: form.name.trim(),
+      leader: form.leader.trim() || '—',
+      status: form.status
+    });
+    flash('组织信息已保存');
+  }
+  closeDialog();
+}
+function del(n: SysOrg) {
+  const ok = removeOrg(n.id);
+  flash(ok ? `已删除组织：${n.name}` : '该节点存在下级组织，请先删除下级');
+}
 function exportCsv() {
-  const head = ['序号', '组织编码', '组织名称', '组织层级', '上级组织', '负责人', '班组制式', '交接班时段', '用能单元数', '状态'];
+  const head = ['序号', '组织编码', '组织名称', '组织层级', '上级组织', '负责人', '状态', '创建日期'];
   const lines = rows.value.map((n, i) => [
-    i + 1,
-    n.code,
-    n.name,
-    SYS_LEVEL_NAMES[n.level - 1],
-    n.parent ? SYS_ORG_BY_ID[n.parent].name : '—',
-    n.leader,
-    n.shift || '—',
-    n.handover || '—',
-    n.meters,
-    n.status
+    i + 1, n.code, n.name, SYS_LEVEL_NAMES[n.level - 1],
+    n.parent ? (orgById(n.parent)?.name || '—') : '—',
+    n.leader, n.status, n.created
   ].join(','));
   const blob = new Blob(['\uFEFF' + [head.join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
@@ -124,57 +186,27 @@ function exportCsv() {
 
 <template>
   <div class="sy-page">
-    <div class="sy-toolbar">
+    <div class="sy-toolbar is-config">
       <span class="sy-label">组织名称</span>
       <input v-model="keyword" class="sy-input" type="text" placeholder="编码 / 名称 / 负责人" />
       <div class="sy-actions">
         <button type="button" class="sy-btn" @click="expandAll">展开全部</button>
         <button type="button" class="sy-btn" @click="collapseAll">收起</button>
-        <button type="button" class="sy-btn is-primary" @click="exportCsv">导出组织</button>
+        <button type="button" class="sy-btn" @click="exportCsv">导出组织</button>
+        <button type="button" class="sy-btn is-primary" :disabled="!nextLevel" @click="openAdd">新增下级</button>
       </div>
-      <span class="sy-current">{{ title }} · 集团 / 分公司 / 单位 / 班组（{{ SHIFT_NAMES.join(' / ') }} 四班倒）</span>
-    </div>
-
-    <div class="sy-tabs">
-      <button
-        v-for="t in LEVEL_TABS"
-        :key="t.key"
-        type="button"
-        class="sy-tab"
-        :class="{ 'is-active': activeLevel === t.key }"
-        @click="activeLevel = t.key"
-      >{{ t.label }}</button>
-      <span class="sy-scope">当前组织：{{ current.path.join(' / ') }}</span>
-    </div>
-
-    <div class="sy-kpis">
-      <div class="sy-kpi">
-        <span class="sy-kpi-label">组织节点总数</span>
-        <strong class="sy-kpi-value">{{ fmt(SYS_ORG_TREE.length) }}<i>个</i></strong>
-      </div>
-      <div class="sy-kpi">
-        <span class="sy-kpi-label">分公司 / 单位</span>
-        <strong class="sy-kpi-value">{{ levelCounts[1] }}<i> / {{ levelCounts[2] }}</i></strong>
-      </div>
-      <div class="sy-kpi is-ok">
-        <span class="sy-kpi-label">班组（四班倒）</span>
-        <strong class="sy-kpi-value is-ok">{{ levelCounts[3] }}<i>个</i></strong>
-      </div>
-      <div class="sy-kpi">
-        <span class="sy-kpi-label">在用组织</span>
-        <strong class="sy-kpi-value">{{ fmt(SYS_ORG_TREE.filter(n => n.status === '在用').length) }}<i>个</i></strong>
-      </div>
+      <span class="sy-current">{{ title }} · {{ SYS_LEVEL_NAMES.join(' / ') }} 四级维护</span>
     </div>
 
     <div class="sy-body">
       <aside class="sy-tree">
-        <div class="sy-tree-head">组织架构 · 四级树（{{ SYS_ORG_TREE.length }} 个节点）</div>
+        <div class="sy-tree-head">组织架构 · 四级树（{{ orgStore.list.length }} 个节点）</div>
         <ul class="sy-tree-list">
           <li
             v-for="line in treeLines"
             :key="line.id"
             class="sy-tree-item"
-            :class="{ 'is-active': line.active }"
+            :class="{ 'is-active': line.active, 'sy-mask-off': line.status === '停用' }"
             :style="{ paddingLeft: 6 + line.depth * 15 + 'px' }"
           >
             <span
@@ -189,26 +221,21 @@ function exportCsv() {
       </aside>
 
       <div class="sy-main">
-        <div class="sy-cards">
-          <div class="sy-card">
-            <span class="sy-card-label">组织编码</span>
-            <strong class="sy-card-value sy-mono">{{ current.code }}</strong>
-            <span class="sy-card-sub">{{ SYS_LEVEL_NAMES[current.level - 1] }} · {{ current.status }}</span>
-          </div>
-          <div class="sy-card">
-            <span class="sy-card-label">负责人</span>
-            <strong class="sy-card-value">{{ current.leader }}</strong>
-            <span class="sy-card-sub">上级：{{ current.parent ? SYS_ORG_BY_ID[current.parent].name : '—' }}</span>
-          </div>
-          <div class="sy-card">
-            <span class="sy-card-label">直接下级</span>
-            <strong class="sy-card-value">{{ childrenCount }}<i style="font-size:12px;font-style:normal;color:#8ea6cc"> 个</i></strong>
-            <span class="sy-card-sub">下级用能单元 {{ meterTotal }} 个</span>
-          </div>
-          <div class="sy-card">
-            <span class="sy-card-label">班组制式</span>
-            <strong class="sy-card-value">{{ current.shift || '四班三运转' }}</strong>
-            <span class="sy-card-sub">交接班 {{ current.handover || '00:00 / 08:00 / 16:00' }}</span>
+        <div class="sy-info">
+          <div class="sy-info-item"><span class="sy-info-label">当前组织</span><strong class="sy-info-value is-blue">{{ current.name }}</strong></div>
+          <div class="sy-info-item"><span class="sy-info-label">组织编码</span><span class="sy-info-value sy-mono">{{ current.code }}</span></div>
+          <div class="sy-info-item"><span class="sy-info-label">层级</span><span class="sy-info-value">{{ currentLevelName }}</span></div>
+          <div class="sy-info-item"><span class="sy-info-label">负责人</span><span class="sy-info-value">{{ current.leader }}</span></div>
+          <div class="sy-info-item"><span class="sy-info-label">状态</span><span class="sy-info-value">{{ current.status }}</span></div>
+          <div class="sy-info-item"><span class="sy-info-label">直接下级</span><span class="sy-info-value">{{ orgChildrenOf(selected).length }} 个</span></div>
+        </div>
+
+        <div class="sy-subbar">
+          <span class="sy-subbar-title">{{ keyword ? '搜索结果' : '下级组织' }}</span>
+          <span class="sy-subbar-path">{{ orgPathOf(selected) }}</span>
+          <div class="sy-actions">
+            <button type="button" class="sy-btn" @click="openEdit(current)">编辑当前节点</button>
+            <button type="button" class="sy-btn is-primary" :disabled="!nextLevel" @click="openAdd">新增{{ nextLevelName }}</button>
           </div>
         </div>
 
@@ -222,10 +249,8 @@ function exportCsv() {
                 <th>层级</th>
                 <th>上级组织</th>
                 <th>负责人</th>
-                <th>班组制式</th>
-                <th>交接班时段</th>
-                <th class="is-num">用能单元</th>
                 <th>状态</th>
+                <th>创建日期</th>
                 <th>操作</th>
               </tr>
             </thead>
@@ -235,27 +260,77 @@ function exportCsv() {
                 <td class="sy-mono">{{ n.code }}</td>
                 <td class="sy-name">{{ n.name }}</td>
                 <td><span class="sy-tag">{{ SYS_LEVEL_NAMES[n.level - 1] }}</span></td>
-                <td>{{ n.parent ? SYS_ORG_BY_ID[n.parent].name : '—' }}</td>
+                <td>{{ n.parent ? (orgById(n.parent)?.name || '—') : '—' }}</td>
                 <td>{{ n.leader }}</td>
-                <td>{{ n.shift || '—' }}</td>
-                <td class="sy-mono">{{ n.handover || '—' }}</td>
-                <td class="is-num">{{ n.meters }}</td>
                 <td><span class="sy-status" :class="{ 'is-off': n.status === '停用' }">{{ n.status }}</span></td>
-                <td><button type="button" class="sy-op" @click="pick(n.id)">查看下级</button></td>
+                <td class="sy-mono">{{ n.created }}</td>
+                <td>
+                  <button type="button" class="sy-link" @click="pick(n.id)">查看下级</button>
+                  <button type="button" class="sy-link" @click="openEdit(n)">编辑</button>
+                  <button type="button" class="sy-link" @click="toggleOrg(n.id)">{{ n.status === '在用' ? '停用' : '启用' }}</button>
+                  <button type="button" class="sy-link is-danger" @click="del(n)">删除</button>
+                </td>
               </tr>
+              <tr v-if="rows.length === 0"><td colspan="9" class="sy-empty">{{ nextLevel ? '当前节点暂无下级组织' : '班组为末级，不再设置下级组织' }}</td></tr>
             </tbody>
           </table>
         </div>
       </div>
     </div>
 
-    <div class="sy-statbar">
-      <span class="sy-stat-title">组织汇总</span>
-      <span class="sy-stat-item">集团 <b>{{ levelCounts[0] }}</b></span>
-      <span class="sy-stat-item">分公司 <b>{{ levelCounts[1] }}</b></span>
-      <span class="sy-stat-item">单位 <b>{{ levelCounts[2] }}</b></span>
-      <span class="sy-stat-item">班组 <b class="is-ok">{{ levelCounts[3] }}</b></span>
-      <span class="sy-stat-item">当前列表 <b>{{ rows.length }}</b> 个 · 四级班组（A/B/C/D 四班倒）全覆盖</span>
+    <div class="sy-mini">
+      <span>集团 <b>{{ counts[0] }}</b></span>
+      <span>分公司 <b>{{ counts[1] }}</b></span>
+      <span>单位 <b>{{ counts[2] }}</b></span>
+      <span>班组 <b>{{ counts[3] }}</b></span>
+      <span>共 <b>{{ orgStore.list.length }}</b> 个节点 · 当前列表 <b>{{ rows.length }}</b> 条</span>
+      <span class="is-right">{{ SYS_LEVEL_NAMES.join(' → ') }} · 班组为末级</span>
+    </div>
+
+    <div v-if="dialogMode" class="sy-modal" @click.self="closeDialog">
+      <div class="sy-dialog">
+        <div class="sy-dialog-head">
+          <span>{{ dialogMode === 'add' ? '新增' + nextLevelName : '编辑组织' }}</span>
+          <button type="button" class="sy-dialog-close" @click="closeDialog">×</button>
+        </div>
+        <div class="sy-dialog-body">
+          <div class="sy-form">
+            <div class="sy-form-item">
+              <span class="sy-form-label">组织编码<i>*</i></span>
+              <input v-model="form.code" class="sy-form-input" type="text" data-field="code" placeholder="如 TG-05" />
+            </div>
+            <div class="sy-form-item">
+              <span class="sy-form-label">组织名称<i>*</i></span>
+              <input v-model="form.name" class="sy-form-input" type="text" data-field="name" placeholder="请输入组织名称" />
+            </div>
+            <div class="sy-form-item">
+              <span class="sy-form-label">组织层级</span>
+              <span class="sy-form-readonly">{{ dialogMode === 'add' ? nextLevelName : currentLevelName }}</span>
+            </div>
+            <div class="sy-form-item">
+              <span class="sy-form-label">上级组织</span>
+              <span class="sy-form-readonly">{{ dialogMode === 'add' ? orgPathOf(selected) : (current.parent ? orgPathOf(current.parent) : '—') }}</span>
+            </div>
+            <div class="sy-form-item">
+              <span class="sy-form-label">负责人</span>
+              <input v-model="form.leader" class="sy-form-input" type="text" data-field="leader" placeholder="请输入负责人" />
+            </div>
+            <div class="sy-form-item">
+              <span class="sy-form-label">状态</span>
+              <select v-model="form.status" class="sy-form-select" data-field="status">
+                <option value="在用">在用</option>
+                <option value="停用">停用</option>
+              </select>
+            </div>
+            <div class="sy-form-item is-full"><span class="sy-form-error">{{ error }}</span></div>
+          </div>
+        </div>
+        <div class="sy-dialog-foot">
+          <span v-if="toast" class="sy-toast">{{ toast }}</span>
+          <button type="button" class="sy-btn" @click="closeDialog">取消</button>
+          <button type="button" class="sy-btn is-primary" @click="save">保存</button>
+        </div>
+      </div>
     </div>
   </div>
 </template>

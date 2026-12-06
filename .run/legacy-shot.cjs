@@ -1,5 +1,5 @@
 // 单页稳定截图：对仍保留原版版式的正式页截图（「其他」55 页已整体删除）
-// 用法：SHOT_PAGES=meter/alarm_manage,analysis/proportion node .run/legacy-shot.cjs
+// 用法：SHOT_PAGES=analysis/proportion node .run/legacy-shot.cjs
 const { spawn } = require('child_process')
 const http = require('http')
 const fs = require('fs')
@@ -9,7 +9,7 @@ const ensureLogin = require('./login-helper.cjs')
 
 const ROOT = path.resolve(__dirname, '..')
 const URL = process.env.APP_URL || 'http://127.0.0.1:9725/'
-const PAGES = (process.env.SHOT_PAGES || 'meter/alarm_manage,analysis/proportion').split(',')
+const PAGES = (process.env.SHOT_PAGES || 'analysis/proportion').split(',')
 const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
 const port = 9700 + Math.floor(Math.random() * 200)
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sa_lshot_'))

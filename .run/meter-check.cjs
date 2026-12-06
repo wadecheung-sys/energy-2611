@@ -1,4 +1,4 @@
-// 能耗监测改造验收：一级顺序、3 个二级页、能流图四级组织+红色路径、报警管理原版页、能效考核统计
+// 能耗监测改造验收：一级顺序、3 个二级页、能流图四级组织+红色路径、能耗报警（报警值/阈值/报警类型）、能效考核统计
 const { spawn } = require('child_process')
 const http = require('http')
 const fs = require('fs')
@@ -70,7 +70,7 @@ async function main () {
   let meterChildren = await readGroup('能耗监测')
   if (meterChildren.length < 4) { await toggleGroup('能耗监测'); await sleep(700); meterChildren = await readGroup('能耗监测') }
   const childrenText = meterChildren.join(' | ')
-  const newNamesOK = ['能耗数据', '报警管理', '能效考核'].every(n => childrenText.includes(n))
+  const newNamesOK = ['能耗数据', '能耗报警', '能效考核'].every(n => childrenText.includes(n))
   const oldNamesGone = !childrenText.includes('水电表数据') && !childrenText.includes('电水表异常报警和统计')
 
   // 3) 能耗数据：四级组织能流图 + 红色路径
@@ -103,23 +103,45 @@ async function main () {
   const afterVal = await ev("document.querySelector('.ef-kpi-value')?.textContent")
   const mediumChanged = beforeVal !== afterVal
 
-  // 4) 报警管理：复用原版「系统管理·报警管理」页（表格 + 筛选 + 操作列）
-  await go('meter/alarm_manage', '.lp-root')
+  // 4) 能耗报警：报警值 / 阈值 / 报警类型（能源单耗、能耗总耗）+ 筛选联动 + 底部统计栏
+  await go('meter/alarm_manage', '.ea-page')
   await shot('meter-alarm-manage.png')
   const alarm = await ev(`(() => {
     const t = document.body.innerText;
     return {
-      title: t.includes('报警管理'),
-      heads: Array.from(document.querySelectorAll('.lp-table thead th')).map(e => e.textContent.trim()),
-      rows: document.querySelectorAll('.lp-table tbody tr').length,
-      filters: document.querySelectorAll('.lp-toolbar .lp-field').length,
-      pager: document.querySelectorAll('.lp-pager').length,
+      title: t.includes('能耗报警'),
+      root: Boolean(document.querySelector('.ea-page')),
+      heads: Array.from(document.querySelectorAll('.sy-table thead th')).map(e => e.textContent.trim()),
+      rows: document.querySelectorAll('.sy-table tbody tr').length,
+      typeTags: Array.from(document.querySelectorAll('.ea-type')).map(e => e.textContent.trim()),
+      tabs: document.querySelectorAll('.sy-tab').length,
+      kpis: document.querySelectorAll('.sy-kpi-value').length,
+      statbar: document.querySelectorAll('.sy-statbar').length,
+      valueCells: document.querySelectorAll('.ea-value').length,
+      thresholdCells: document.querySelectorAll('.ea-threshold').length,
+      badNumber: /NaN|undefined|Infinity/.test(t),
       explain: ${JSON.stringify(EXPLAIN)}.filter(w => t.includes(w)),
       banned: ${JSON.stringify(BANNED)}.filter(w => t.includes(w))
     };
   })()`)
-  const alarmOK = alarm.title && alarm.heads.includes('设备名称') && alarm.heads.includes('操作') &&
-    alarm.rows > 0 && alarm.filters >= 2 && alarm.pager >= 1 && alarm.explain.length === 0 && alarm.banned.length === 0
+  const alarmOK = alarm.title && alarm.root &&
+    ['报警值', '阈值', '报警类型'].every(h => alarm.heads.includes(h)) &&
+    alarm.rows > 0 && alarm.tabs === 3 && alarm.kpis === 4 && alarm.statbar === 1 &&
+    alarm.valueCells > 0 && alarm.thresholdCells > 0 &&
+    alarm.typeTags.includes('能源单耗') && alarm.typeTags.includes('能耗总耗') &&
+    !alarm.badNumber && alarm.explain.length === 0 && alarm.banned.length === 0
+
+  // 4b) 报警类型 Tab 切换后记录数收敛；点击行出现详情对比
+  const alarmRowsBefore = alarm.rows
+  await ev("(() => { const b=[...document.querySelectorAll('.sy-tab')].find(e=>e.textContent.trim()==='能源单耗'); if(b) b.click(); return true; })()")
+  await sleep(500)
+  const alarmRowsAfter = await ev("document.querySelectorAll('.sy-table tbody tr').length")
+  const alarmTypeFilterWorks = alarmRowsAfter > 0 && alarmRowsAfter < alarmRowsBefore
+  await ev("document.querySelector('.sy-table tbody tr')?.click()")
+  await sleep(300)
+  const alarmDetail = await ev("Boolean(document.querySelector('.ea-detail')) && Boolean(document.querySelector('.ea-compare-bar'))")
+  await ev("(() => { const b=[...document.querySelectorAll('.sy-tab')].find(e=>e.textContent.trim()==='全部'); if(b) b.click(); return true; })()")
+  await sleep(300)
 
   // 5) 能效考核：四级组织树 + 目标完成值 + 超标统计
   await go('meter/assessment', '.as-page')
@@ -157,13 +179,13 @@ async function main () {
     meterAfterAnalysis, ia, im,
     meterChildren, newNamesOK, oldNamesGone,
     flow, flowOK, mediumChanged, beforeVal, afterVal,
-    alarm, alarmOK,
+    alarm, alarmOK, alarmRowsBefore, alarmRowsAfter, alarmTypeFilterWorks, alarmDetail,
     assess, assessOK, treeExpand,
     errors
   }
   console.log(JSON.stringify(r, null, 1))
   const ok = meterAfterAnalysis && newNamesOK && oldNamesGone && flowOK && mediumChanged &&
-    alarmOK && assessOK && treeExpand && errors.length === 0
+    alarmOK && alarmTypeFilterWorks && alarmDetail && assessOK && treeExpand && errors.length === 0
   console.log('METER_OK=' + ok)
   try { chrome.kill() } catch (e) {}
   process.exit(ok ? 0 : 1)

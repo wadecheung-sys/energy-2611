@@ -1,7 +1,7 @@
 // 4 介质采集分析页 —— 清空后验收（2026-12-05）
 // 原 /collection/{electric,water,oil,gas} 4 个旧页随「其他」一并删除；
 // 其版式与内容已并入「能耗分析·能源占比」正式页（analysis/proportion），页内 4 介质 Tab 切换。
-// 检查：4 个旧路由不再渲染、能源占比页 4 Tab 同路由切换且数值随介质变化、报警管理仍正常、0 异常。
+// 检查：4 个旧路由不再渲染、能源占比页 4 Tab 同路由切换且数值随介质变化、0 异常。
 const { spawn } = require('child_process')
 const http = require('http')
 const fs = require('fs')

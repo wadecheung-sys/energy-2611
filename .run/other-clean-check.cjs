@@ -1,7 +1,7 @@
 // 「其他」收纳桶整体清空专项验收（2026-12-05）
 // 静态：nav.config.ts 不再含 other 模块 / OTHER_NAV_PAGES / PENDING_LEGACY_PAGES
 // 动态：一级 9 项（8 个可展开分组）、无「其他」分组、旧路由不再渲染原版页、
-//       报警管理仍复用原版配置正常渲染、能源占比 4 介质合并页仍在、无禁用词/NaN、0 异常
+//       能耗监测·能耗报警页正常渲染、能源占比 4 介质合并页仍在、无禁用词/NaN、0 异常
 const { spawn } = require('child_process')
 const http = require('http')
 const fs = require('fs')
@@ -101,21 +101,26 @@ async function main () {
   const allOldRoutesDead = deadRoutes === sampleOther.length + OLD_COLLECTION.length
   console.log('otherKeys=', OTHER_KEYS.length, 'sampled=', sampleOther.length, 'deadRoutes=', deadRoutes, 'allOldRoutesDead=', allOldRoutesDead)
 
-  // 3) 报警管理仍复用原版配置正常渲染（删除「其他」不应破坏这一正式页）
-  await go('meter/alarm_manage', "Boolean(document.querySelector('.lp-root'))")
+  // 3) 能耗监测·能耗报警页正常渲染（删除「其他」不应破坏这一正式页）
+  await go('meter/alarm_manage', "Boolean(document.querySelector('.ea-page'))")
   const alarm = await ev(`(() => {
     const t = document.body.innerText;
     return {
-      title: t.includes('报警管理'),
-      root: Boolean(document.querySelector('.lp-root')),
-      rows: document.querySelectorAll('.lp-table tbody tr').length,
+      title: t.includes('能耗报警'),
+      root: Boolean(document.querySelector('.ea-page')),
+      heads: Array.from(document.querySelectorAll('.sy-table thead th')).map(e => e.textContent.trim()),
+      rows: document.querySelectorAll('.sy-table tbody tr').length,
+      types: Array.from(document.querySelectorAll('.ea-type')).map(e => e.textContent.trim()),
       explain: ${JSON.stringify(EXPLAIN)}.filter(w => t.includes(w)),
       banned: ${JSON.stringify(BANNED)}.filter(w => t.includes(w)),
       bad: /NaN|undefined|Infinity/.test(t)
     };
   })()`)
-  const alarmOK = alarm.title && alarm.root && alarm.rows > 0 && alarm.explain.length === 0 && alarm.banned.length === 0 && !alarm.bad
-  console.log('alarmReuseOK=', alarmOK, JSON.stringify(alarm))
+  const alarmOK = alarm.title && alarm.root && alarm.rows > 0 &&
+    ['报警值', '阈值', '报警类型'].every(h => alarm.heads.includes(h)) &&
+    alarm.types.includes('能源单耗') && alarm.types.includes('能耗总耗') &&
+    alarm.explain.length === 0 && alarm.banned.length === 0 && !alarm.bad
+  console.log('energyAlarmOK=', alarmOK, JSON.stringify(alarm))
 
   // 4) 能源占比 4 介质合并页仍在（原「用电/用水/用油/用气分析」材料已并入此正式页）
   await go('analysis/proportion', "Boolean(document.querySelector('.legacy-tab'))")

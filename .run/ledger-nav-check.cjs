@@ -1,4 +1,4 @@
-// 导航结构验收：一级 10 项、数据监测 1 个二级、数据台账 6 个新二级、6 个旧页归「其他」且原版内容不丢、0 异常
+// 导航结构验收：一级 9 项、数据监测 4 个表计子页（卡片式）、数据台账 6 个新二级、旧采集页清理、0 异常
 const { spawn } = require('child_process')
 const http = require('http')
 const fs = require('fs')
@@ -26,7 +26,10 @@ const NEW_PAGES = [
   ['collection/greenpower', '绿电购电']
 ]
 const MONITOR_PAGES = [
-  ['monitor/meters', '水电油气能源采集']
+  ['monitor/water', '用水表计监测'],
+  ['monitor/electric', '电能表计监测'],
+  ['monitor/oil', '用油表计监测'],
+  ['monitor/gas', '用气表计监测']
 ]
 /** 随「其他」整体清空而删除的 6 个旧采集路由：应从菜单消失且不再可访问 */
 const REMOVED_PAGES = [
@@ -138,33 +141,69 @@ async function main () {
   }
   console.log('newPagesOK=', newOK + '/' + NEW_PAGES.length)
 
-  // 数据监测样板页：设备表计读数（表底数/倍率/用量）+ 4 介质 Tab + 常驻合计栏
+  // 数据监测：水 / 电 / 油 / 气 4 个卡片式子页，组织架构筛选 + 底部常驻动态统计
   let monitorOK = 0
   for (const [hash, title] of MONITOR_PAGES) {
-    await go(`/${hash}`, "Boolean(document.querySelector('.monitor-page .mp-table tbody tr'))")
+    await go(`/${hash}`, "Boolean(document.querySelector('.mc-page .mc-card'))")
+    await sleep(700)
     const r = await ev(`(() => {
-      const root = document.querySelector('.monitor-page');
+      const root = document.querySelector('.mc-page');
       if (!root) return { root: 0 };
       const txt = root.innerText || '';
       const banned = ${JSON.stringify(BANNED)}.filter(w => txt.includes(w));
       return {
         root: 1,
         title: txt.includes('${title}') ? 1 : 0,
-        tabs: root.querySelectorAll('.mp-tab').length,
-        rows: root.querySelectorAll('.mp-table tbody tr').length,
-        head: root.querySelectorAll('.mp-table thead th').length,
-        kpi: root.querySelectorAll('.mp-kpi').length,
-        stat: root.querySelector('.mp-statbar') ? 1 : 0,
-        baseReading: txt.includes('上期表底数') && txt.includes('本期表底数') && txt.includes('倍率') && txt.includes('结算用量') ? 1 : 0,
+        cards: root.querySelectorAll('.mc-card').length,
+        orgOptions: root.querySelectorAll('.mc-org-select option').length,
+        stat: root.querySelector('.mc-statbar') ? 1 : 0,
+        metrics: txt.includes('表底数') && txt.includes('近 24 小时') && txt.includes('在线') ? 1 : 0,
         banned
       };
     })()`)
-    const ok = r && !r.__err && r.root === 1 && r.title === 1 && r.tabs === 4 && r.rows > 0 &&
-      r.head >= 10 && r.kpi === 4 && r.stat === 1 && r.baseReading === 1 && r.banned.length === 0
+    const ok = r && !r.__err && r.root === 1 && r.title === 1 && r.cards > 0 &&
+      r.orgOptions >= 29 && r.stat === 1 && r.metrics === 1 && r.banned.length === 0
     if (ok) monitorOK++
     else console.log('  MONITOR BAD', hash, JSON.stringify(r))
   }
   console.log('monitorPagesOK=', monitorOK + '/' + MONITOR_PAGES.length)
+
+  // 组织架构筛选联动：选中分公司后卡片数与底部统计同步收敛
+  await go('/monitor/electric', "Boolean(document.querySelector('.mc-page .mc-card'))")
+  await sleep(700)
+  const beforeCards = await ev("document.querySelectorAll('.mc-card').length")
+  const beforeStat = await ev("document.querySelector('.mc-statbar')?.innerText || ''")
+  const filterChanged = await ev(`(() => {
+    const s = document.querySelector('.mc-org-select');
+    if (!s) return false;
+    s.value = 'b1';
+    s.dispatchEvent(new Event('change'));
+    return true;
+  })()`)
+  await sleep(600)
+  const afterCards = await ev("document.querySelectorAll('.mc-card').length")
+  const afterStat = await ev("document.querySelector('.mc-statbar')?.innerText || ''")
+  const orgFilterOK = filterChanged === true && afterCards > 0 && afterCards < beforeCards && beforeStat !== afterStat
+
+  // 点击卡片弹窗：基础信息 + 可筛选曲线 + 当日/当月/当年统计
+  await ev(`(() => { const c = document.querySelector('.mc-card'); if (c) c.click(); return Boolean(c); })()`)
+  await sleep(900)
+  const modal = await ev(`(() => {
+    const m = document.querySelector('.mc-modal');
+    if (!m) return { modal: 0 };
+    const t = m.innerText || '';
+    return {
+      modal: 1,
+      info: m.querySelectorAll('.mc-info-item').length,
+      canvas: m.querySelectorAll('.mc-chart canvas').length,
+      selects: m.querySelectorAll('.mc-chart-bar select').length,
+      periods: m.querySelectorAll('.mc-period-item').length,
+      labels: ['当日', '当月', '当年', '数据曲线'].every(x => t.includes(x))
+    };
+  })()`)
+  const modalOK = Boolean(modal && modal.modal === 1 && modal.info >= 8 && modal.canvas === 1 &&
+    modal.selects === 2 && modal.periods === 3 && modal.labels)
+  console.log('orgFilterOK=', orgFilterOK, 'cards=', beforeCards + '->' + afterCards, 'modalOK=', modalOK, JSON.stringify(modal))
 
   // 6 个旧采集路由已删除：访问后不再渲染原版页（.lp-root / .legacy-tab）
   let removedRouteOK = 0
@@ -179,7 +218,8 @@ async function main () {
   console.log('removedRoutesOK=', removedRouteOK + '/' + REMOVED_PAGES.length)
 
   const pass = levelOK && monitorBeforeLedger && oldRemoved && newSubOK && monitorSubOK && otherModuleGone && removedFromMenu && submenuGroups === 8 &&
-    newOK === NEW_PAGES.length && monitorOK === MONITOR_PAGES.length && removedRouteOK === REMOVED_PAGES.length && errors.length === 0 && netFail.length === 0
+    newOK === NEW_PAGES.length && monitorOK === MONITOR_PAGES.length && orgFilterOK && modalOK &&
+    removedRouteOK === REMOVED_PAGES.length && errors.length === 0 && netFail.length === 0
   console.log('errors=', errors.length, errors.slice(0, 4))
   console.log('netFail=', netFail.length, netFail.slice(0, 3))
   console.log('LEDGER_NAV_OK=', pass)

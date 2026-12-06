@@ -10,8 +10,6 @@ defineOptions({ name: 'BusinessPage' });
 const props = defineProps<{
   pageKey: string;
   title: string;
-  desc: string;
-  moduleTitle: string;
 }>();
 
 type Period = 'day' | 'month' | 'year';
@@ -155,17 +153,11 @@ watch([model, () => props.pageKey], () => nextTick(renderCharts));
 
 <template>
   <div class="biz">
-    <NCard :bordered="false" class="card-wrapper">
-      <div class="biz-head-row">
-        <div>
-          <div class="biz-crumb">{{ moduleTitle }} <span>/</span> <b>{{ title }}</b></div>
-          <p v-if="desc" class="biz-desc">{{ desc }}</p>
-        </div>
-        <NRadioGroup v-model:value="period" size="small">
-          <NRadioButton v-for="o in periodOptions" :key="o.value" :value="o.value">{{ o.label }}</NRadioButton>
-        </NRadioGroup>
-      </div>
-    </NCard>
+    <div class="biz-head-row">
+      <NRadioGroup v-model:value="period" size="small">
+        <NRadioButton v-for="o in periodOptions" :key="o.value" :value="o.value">{{ o.label }}</NRadioButton>
+      </NRadioGroup>
+    </div>
 
     <div v-if="model.kpis.length" class="biz-kpis">
       <NCard v-for="k in model.kpis" :key="k.label" :bordered="false" class="card-wrapper biz-kpi">
@@ -209,28 +201,9 @@ watch([model, () => props.pageKey], () => nextTick(renderCharts));
 }
 .biz-head-row {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  align-items: center;
+  justify-content: flex-end;
   gap: 16px;
-}
-.biz-crumb {
-  font-size: 13px;
-  color: #8ea6c6;
-}
-.biz-crumb span {
-  margin: 0 8px;
-  opacity: 0.45;
-}
-.biz-crumb b {
-  font-size: 18px;
-  font-weight: 600;
-  color: #3b9dff;
-}
-.biz-desc {
-  margin: 8px 0 0;
-  font-size: 13px;
-  line-height: 22px;
-  color: #a9c0dc;
 }
 .biz-kpis {
   display: grid;

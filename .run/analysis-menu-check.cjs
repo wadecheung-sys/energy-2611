@@ -63,19 +63,19 @@ async function main () {
   let analysisChildren = await readGroup('能耗分析')
   if (analysisChildren.length < 5) { await toggleGroup('能耗分析'); await sleep(700); analysisChildren = await readGroup('能耗分析') }
   const removed = ['能耗预警', '能效考核'].every(n => !analysisChildren.some(x => x.includes(n)))
-  const keptInMenu = ['能源占比', '能耗报表', '空载待机能耗统计', '综合能耗分析'].every(n => analysisChildren.some(x => x.includes(n)))
+  const keptInMenu = ['能源占比', '能流分析', '空载待机能耗统计', '综合能耗分析'].every(n => analysisChildren.some(x => x.includes(n)))
 
   // 保留的 4 个二级页：逐个访问路由，确认业务内容仍正常渲染
   const keptRoutes = [
     ['analysis/proportion', '能源占比'],
-    ['analysis/report', '能耗报表'],
+    ['analysis/report', '能流分析'],
     ['analysis/idle', '空载待机能耗统计'],
     ['analysis/comprehensive', '综合能耗分析']
   ]
   const keptPageOK = []
   for (const [hash, title] of keptRoutes) {
     await ev(`location.hash = '#/${hash}'`)
-    for (let i = 0; i < 30; i++) { await sleep(300); if (await ev("Boolean(document.querySelector('.biz-kpi-value, .lp-legend li, .n-data-table-tr'))") === true) break }
+    for (let i = 0; i < 30; i++) { await sleep(300); if (await ev("Boolean(document.querySelector('.biz-kpi-value, .lp-legend li, .n-data-table-tr, .fa-flow'))") === true) break }
     const txt = await ev('document.body.innerText')
     keptPageOK.push({ hash, ok: txt.includes(title) })
   }

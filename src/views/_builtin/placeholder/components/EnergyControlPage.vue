@@ -7,7 +7,6 @@ defineOptions({ name: 'EnergyControlPage' });
 const props = defineProps<{
   pageKey: string;
   title: string;
-  moduleTitle: string;
 }>();
 
 interface DeviceRow {
@@ -193,14 +192,14 @@ let ro: ResizeObserver | null = null;
 
 function cyanGradient() {
   return new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-    { offset: 0, color: '#3f9fc9' },
-    { offset: 1, color: '#d3ecf5' }
+    { offset: 0, color: '#5ab6ff' },
+    { offset: 1, color: '#1d5aa8' }
   ]);
 }
 function orangeGradient() {
   return new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-    { offset: 0, color: '#f5911e' },
-    { offset: 1, color: '#ffe0b2' }
+    { offset: 0, color: '#ffb04a' },
+    { offset: 1, color: '#c26a12' }
   ]);
 }
 
@@ -213,15 +212,15 @@ function renderChart() {
     grid: { left: 66, right: 22, top: 22, bottom: 12 },
     tooltip: {
       trigger: 'item',
-      backgroundColor: '#ffffff',
-      borderColor: '#9dbbe0',
-      textStyle: { color: '#20365c', fontSize: 12 },
+      backgroundColor: '#132441',
+      borderColor: '#2c4d86',
+      textStyle: { color: '#dbe7ff', fontSize: 12 },
       formatter: (p: any) => `${p.name}<br/>单耗 <b>${Number(p.value).toFixed(3)}</b> 度/吨`
     },
     xAxis: {
       type: 'category',
       data: [`${lastYear.value}年${monthNum.value}月`, `${curYear.value}年${monthNum.value}月`, `${lastYear.value}年${monthNum.value}月`, `${curYear.value}年${monthNum.value}月`],
-      axisLine: { lineStyle: { color: '#b9c9dd' } },
+      axisLine: { lineStyle: { color: '#2c4d86' } },
       axisTick: { show: false },
       axisLabel: { show: false }
     },
@@ -232,8 +231,8 @@ function renderChart() {
       interval: 0.02,
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: '#5b6f8c', fontSize: 11, formatter: (x: number) => x.toFixed(3) },
-      splitLine: { lineStyle: { color: '#dce6f2', width: 1 } }
+      axisLabel: { color: '#8ea6cc', fontSize: 11, formatter: (x: number) => x.toFixed(3) },
+      splitLine: { lineStyle: { color: '#20365c', width: 1 } }
     },
     series: [{
       type: 'bar',
@@ -244,7 +243,7 @@ function renderChart() {
         { value: v[2], itemStyle: { color: cyanGradient() } },
         { value: v[3], itemStyle: { color: orangeGradient() } }
       ],
-      label: { show: true, position: 'top', color: '#1f2f4a', fontSize: 13, fontWeight: 600, formatter: (p: any) => Number(p.value).toFixed(3) }
+      label: { show: true, position: 'top', color: '#dbe7ff', fontSize: 13, fontWeight: 600, formatter: (p: any) => Number(p.value).toFixed(3) }
     }]
   }, true);
 }
@@ -275,16 +274,6 @@ const fmt = (v: number) => v.toFixed(2);
 
 <template>
   <div class="ec-page" :data-page-title="title">
-    <!-- 页头 -->
-    <div class="ec-head">
-      <div class="ec-crumb">
-        <span>{{ moduleTitle }}</span>
-        <span class="ec-sep">/</span>
-        <span class="ec-cur">{{ title }}</span>
-      </div>
-      <div class="ec-chapter">二、能源消耗管控</div>
-    </div>
-
     <!-- 工具条 -->
     <div class="ec-toolbar">
       <label class="ec-field">
@@ -453,18 +442,6 @@ const fmt = (v: number) => v.toFixed(2);
   color: #dbe7ff;
   font-size: 13px;
 }
-.ec-head {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #20365c;
-}
-.ec-crumb { display: flex; align-items: center; gap: 8px; color: #8ea6cc; font-size: 12px; }
-.ec-sep { opacity: 0.45; }
-.ec-cur { color: #4da3ff; font-size: 17px; font-weight: 600; }
-.ec-chapter { margin-left: auto; color: #6f8db8; font-size: 12px; letter-spacing: 1px; }
-
 .ec-toolbar {
   display: flex;
   align-items: center;
@@ -546,26 +523,26 @@ const fmt = (v: number) => v.toFixed(2);
 .ec-legend { display: flex; gap: 14px; margin-left: auto; color: #b9cbe6; font-size: 12px; }
 .ec-legend-item { display: flex; align-items: center; gap: 6px; }
 .ec-dot { width: 11px; height: 11px; border-radius: 2px; display: inline-block; }
-.ec-dot.is-cyan { background: linear-gradient(#3f9fc9, #d3ecf5); }
-.ec-dot.is-orange { background: linear-gradient(#f5911e, #ffe0b2); }
+.ec-dot.is-cyan { background: linear-gradient(#5ab6ff, #1d5aa8); }
+.ec-dot.is-orange { background: linear-gradient(#ffb04a, #c26a12); }
 .ec-section-tip { margin-left: auto; color: #6f8db8; font-size: 11px; }
 
-.ec-card { background: #f4f8fe; border: 1px solid #2c4d86; border-radius: 6px; color: #1f2f4a; }
+.ec-card { background: #132441; border: 1px solid #2c4d86; border-radius: 6px; color: #dbe7ff; }
 .ec-chart-card { padding: 10px 16px 12px; }
 .ec-chart { height: 258px; width: 100%; }
-.ec-groupbar { display: flex; margin-left: 66px; margin-right: 22px; border: 1px solid #8fa5bf; border-bottom: 0; }
+.ec-groupbar { display: flex; margin-left: 66px; margin-right: 22px; border: 1px solid #2c4d86; border-bottom: 0; }
 .ec-group { flex: 1; display: flex; min-width: 0; }
-.ec-group + .ec-group { border-left: 1px solid #8fa5bf; }
-.ec-group-year { flex: 1; text-align: center; padding: 6px 0; font-size: 12px; color: #1f2f4a; white-space: nowrap; }
-.ec-group-year + .ec-group-year { border-left: 1px solid #cbd8e8; }
-.ec-groupnames { display: flex; margin-left: 66px; margin-right: 22px; border: 1px solid #8fa5bf; border-top: 0; }
-.ec-groupnames span { flex: 1; text-align: center; padding: 5px 0 6px; font-size: 13px; color: #1f2f4a; }
-.ec-groupnames span + span { border-left: 1px solid #8fa5bf; }
-.ec-conclusion { margin: 12px 2px 2px; color: #1f2f4a; font-size: 13px; line-height: 1.85; }
+.ec-group + .ec-group { border-left: 1px solid #2c4d86; }
+.ec-group-year { flex: 1; text-align: center; padding: 6px 0; font-size: 12px; color: #b9cbe6; white-space: nowrap; }
+.ec-group-year + .ec-group-year { border-left: 1px solid #2c4d86; }
+.ec-groupnames { display: flex; margin-left: 66px; margin-right: 22px; border: 1px solid #2c4d86; border-top: 0; }
+.ec-groupnames span { flex: 1; text-align: center; padding: 5px 0 6px; font-size: 13px; color: #b9cbe6; }
+.ec-groupnames span + span { border-left: 1px solid #2c4d86; }
+.ec-conclusion { margin: 12px 2px 2px; color: #b9cbe6; font-size: 13px; line-height: 1.85; }
 
 .ec-table-card { overflow: hidden; }
 .ec-tablewrap { overflow-x: auto; }
-.ec-table { width: 100%; border-collapse: collapse; font-size: 12px; color: #1f2f4a; }
+.ec-table { width: 100%; border-collapse: collapse; font-size: 12px; color: #dbe7ff; }
 .ec-table thead th {
   padding: 9px 8px;
   background: #2f6bff;
@@ -585,47 +562,47 @@ const fmt = (v: number) => v.toFixed(2);
 .ec-table tbody td {
   padding: 7px 8px;
   text-align: center;
-  border: 1px solid #c9d7e9;
+  border: 1px solid #2c4d86;
   vertical-align: middle;
-  background: #ffffff;
+  background: #132441;
 }
-.ec-table tbody tr:nth-child(even) td { background: #f7faff; }
+.ec-table tbody tr:nth-child(even) td { background: #162a4a; }
 .ec-table tbody tr.ec-row { cursor: pointer; }
-.ec-table tbody tr.ec-row:hover td { background: #e8f2ff; }
-.ec-table tbody tr.is-selected td { background: #dcecff; box-shadow: inset 0 0 0 1px #7fb2ff; }
-.ec-company { font-weight: 600; color: #17365f; white-space: nowrap; }
+.ec-table tbody tr.ec-row:hover td { background: #1d3a68; }
+.ec-table tbody tr.is-selected td { background: #1b376a; box-shadow: inset 0 0 0 1px #7fb2ff; }
+.ec-company { font-weight: 600; color: #8fc4ff; white-space: nowrap; }
 .ec-device { white-space: nowrap; }
 .ec-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ec-up { color: #d0362c !important; font-weight: 600; }
-.ec-down { color: #14875c !important; }
+.ec-up { color: #ff7b7d !important; font-weight: 600; }
+.ec-down { color: #3ddc97 !important; }
 .ec-diff { font-weight: 600; }
-.ec-reason, .ec-measure { color: #c22f26; text-align: left !important; line-height: 1.7; font-size: 12px; }
+.ec-reason, .ec-measure { color: #ff9b9b; text-align: left !important; line-height: 1.7; font-size: 12px; }
 .ec-table tfoot td {
   padding: 8px;
   text-align: center;
-  background: #e4eefc;
-  color: #17365f;
+  background: #1a3057;
+  color: #dbe7ff;
   font-weight: 600;
-  border: 1px solid #c9d7e9;
+  border: 1px solid #2c4d86;
   font-variant-numeric: tabular-nums;
 }
-.ec-total-note { font-weight: 400; color: #4b6488; text-align: left !important; }
+.ec-total-note { font-weight: 400; color: #8ea6cc; text-align: left !important; }
 .ec-detail {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 14px;
   padding: 10px 14px;
-  background: #eaf2ff;
-  border-top: 1px solid #c9d7e9;
-  color: #1f2f4a;
+  background: #162a4a;
+  border-top: 1px solid #2c4d86;
+  color: #dbe7ff;
   font-size: 12px;
 }
 .ec-detail-tag { padding: 3px 9px; background: #2f6bff; color: #fff; border-radius: 3px; white-space: nowrap; }
 .ec-detail-item { line-height: 1.6; }
-.ec-detail-item b { color: #17365f; }
-.ec-detail-close { margin-left: auto; border: 0; background: transparent; color: #4b6488; cursor: pointer; font-size: 12px; }
-.ec-detail-close:hover { color: #d0362c; }
+.ec-detail-item b { color: #7dc0ff; }
+.ec-detail-close { margin-left: auto; border: 0; background: transparent; color: #8ea6cc; cursor: pointer; font-size: 12px; }
+.ec-detail-close:hover { color: #ff7b7d; }
 
 .ec-foot {
   padding: 12px 0 4px;

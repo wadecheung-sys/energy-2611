@@ -28,16 +28,16 @@ interface MediumConfig {
 
 const SHARE_PERIODS: Array<{ key: PeriodKey; label: string }> = [
   { key: 'share', label: '分摊报表' },
-  { key: 'day', label: '日报表(Daily)' },
-  { key: 'month', label: '月报表(Month)' },
-  { key: 'year', label: '年报表(Annual)' },
-  { key: 'base', label: '表底数据(Daily)' }
+  { key: 'day', label: '日报表' },
+  { key: 'month', label: '月报表' },
+  { key: 'year', label: '年报表' },
+  { key: 'base', label: '表底数据' }
 ];
 const PLAIN_PERIODS: Array<{ key: PeriodKey; label: string }> = [
   { key: 'share', label: '分摊报表' },
-  { key: 'day', label: '日报表(kwh)' },
-  { key: 'month', label: '月报表(kwh)' },
-  { key: 'year', label: '年报表(kwh)' }
+  { key: 'day', label: '日报表' },
+  { key: 'month', label: '月报表' },
+  { key: 'year', label: '年报表' }
 ];
 
 const MEDIA: Record<MediumKey, MediumConfig> = {

@@ -11,8 +11,8 @@ import { useRouter } from 'vue-router';
 
 const router = useRouter();
 
-/** 点「进入后台」后的默认后台落地页（综合能耗分析，带完整导航框架） */
-const BACKEND_PATH = '/analysis/comprehensive';
+/** 点「进入后台」后的默认后台落地页：数据监测 · 用水表计监测（进入后自动展开「数据监测」一级导航） */
+const BACKEND_PATH = '/monitor/water';
 
 function onScreenMessage(event: MessageEvent) {
   if (event?.data?.type === 'energy:enter-backend') {

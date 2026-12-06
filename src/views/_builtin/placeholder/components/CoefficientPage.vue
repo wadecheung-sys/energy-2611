@@ -1,13 +1,20 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import {
-  DEFAULT_COEFFICIENTS,
-  COEFF_CATEGORIES,
-  usageOf,
-  toTce,
-  type Coefficient,
-  type CoeffCategory
-} from '@/data/system-pages';
+  CONVERT_CATEGORIES,
+  factorStore,
+  unitKwh,
+  toKwh,
+  fromKwh,
+  fmtNum,
+  addFactor,
+  updateFactor,
+  removeFactor,
+  toggleFactor,
+  type ConversionFactor,
+  type ConvertCategory,
+  type FactorCategory
+} from '@/data/conversion-factors';
 
 defineOptions({ name: 'CoefficientPage' });
 
@@ -17,84 +24,131 @@ const props = defineProps<{
   moduleTitle: string;
 }>();
 
-const initial = new Date();
-const year = ref(initial.getFullYear());
-const month = ref(initial.getMonth() + 1);
-const refresh = ref(0);
-const activeCategory = ref<CoeffCategory>('全部');
-const editing = ref(false);
-const factorOverride = ref<Record<string, number>>({});
-const statusOverride = ref<Record<string, '启用' | '停用'>>({});
-const calcId = ref('c01');
-const calcAmount = ref(10000);
-
-function fmt(n: number): string {
-  return Number(n || 0).toLocaleString('zh-CN', { maximumFractionDigits: 3 });
-}
-
-const coefficients = computed<Coefficient[]>(() =>
-  DEFAULT_COEFFICIENTS.map(c => ({
-    ...c,
-    factor: factorOverride.value[c.id] ?? c.factor,
-    status: statusOverride.value[c.id] || c.status
-  }))
-);
-
-const rows = computed(() =>
-  coefficients.value
-    .filter(c => activeCategory.value === '全部' || c.category === activeCategory.value)
-    .map(c => {
-      const amount = usageOf(c.id, year.value, month.value, refresh.value);
-      return { ...c, amount, tce: c.status === '启用' ? toTce(amount, c.factor) : 0 };
-    })
-);
-
-const stats = computed(() => {
-  const all = coefficients.value;
-  const enabled = all.filter(c => c.status === '启用');
-  const totalTce = all.reduce((s, c) => s + (c.status === '启用' ? toTce(usageOf(c.id, year.value, month.value, refresh.value), c.factor) : 0), 0);
-  return {
-    total: all.length,
-    enabled: enabled.length,
-    disabled: all.length - enabled.length,
-    totalTce: Math.round(totalTce * 10) / 10
-  };
+const keyword = ref('');
+const categoryFilter = ref<ConvertCategory>('全部');
+const dialogMode = ref<'add' | 'edit' | null>(null);
+const editId = ref('');
+const error = ref('');
+const toast = ref('');
+const form = reactive({
+  energy: '',
+  category: '油品' as FactorCategory,
+  unit: 'L',
+  x: 1,
+  y: 1,
+  status: '启用' as '启用' | '停用'
 });
 
-const calcRow = computed(() => coefficients.value.find(c => c.id === calcId.value) || coefficients.value[0]);
-const calcTce = computed(() => toTce(Number(calcAmount.value) || 0, calcRow.value.factor));
+/* 互算：能源 A 用量 → 等效电量 kWh → 能源 B 用量 */
+const aId = ref('f02');
+const bId = ref('f06');
+const aAmount = ref(10);
+const aFactor = computed(() => factorStore.list.find(f => f.id === aId.value) || factorStore.list[0]);
+const bFactor = computed(() => factorStore.list.find(f => f.id === bId.value) || factorStore.list[0]);
+const kwhA = computed(() => (aFactor.value ? toKwh(aFactor.value, Number(aAmount.value) || 0) : 0));
+const amountB = computed(() => (bFactor.value ? fromKwh(bFactor.value, kwhA.value) : 0));
 
-function pickCategory(c: CoeffCategory) {
-  activeCategory.value = c;
-}
-function onFactorInput(id: string, e: Event) {
+const rows = computed<ConversionFactor[]>(() => {
+  const kw = keyword.value.trim().toLowerCase();
+  return factorStore.list
+    .filter(f => categoryFilter.value === '全部' || f.category === categoryFilter.value)
+    .filter(f => !kw || f.energy.toLowerCase().includes(kw) || f.unit.toLowerCase().includes(kw))
+    .sort((a, b) => a.order - b.order);
+});
+const stats = computed(() => ({
+  total: factorStore.list.length,
+  enabled: factorStore.list.filter(f => f.status === '启用').length,
+  disabled: factorStore.list.filter(f => f.status === '停用').length
+}));
+
+function onCell(f: ConversionFactor, key: 'x' | 'y', e: Event) {
   const v = Number((e.target as HTMLInputElement).value);
-  if (Number.isFinite(v) && v >= 0) factorOverride.value = { ...factorOverride.value, [id]: v };
+  if (!Number.isFinite(v)) return;
+  if (key === 'x' && v <= 0) return;
+  if (key === 'y' && v < 0) return;
+  updateFactor(f.id, { [key]: v });
 }
-function toggleStatus(c: Coefficient) {
-  statusOverride.value = { ...statusOverride.value, [c.id]: c.status === '启用' ? '停用' : '启用' };
+function flash(msg: string) {
+  toast.value = msg;
+  window.setTimeout(() => { toast.value = ''; }, 4000);
 }
-function resetAll() {
-  factorOverride.value = {};
-  statusOverride.value = {};
-  editing.value = false;
+function openAdd() {
+  dialogMode.value = 'add';
+  editId.value = '';
+  error.value = '';
+  form.energy = '';
+  form.category = '油品';
+  form.unit = 'L';
+  form.x = 1;
+  form.y = 1;
+  form.status = '启用';
 }
-function onSelectPeriod(e: Event) {
-  const m = String((e.target as HTMLSelectElement).value).match(/(\d+)\s*年\s*(\d+)\s*月/);
-  if (m) { year.value = Number(m[1]); month.value = Number(m[2]); }
+function openEdit(f: ConversionFactor) {
+  dialogMode.value = 'edit';
+  editId.value = f.id;
+  error.value = '';
+  form.energy = f.energy;
+  form.category = f.category;
+  form.unit = f.unit;
+  form.x = f.x;
+  form.y = f.y;
+  form.status = f.status;
 }
-function recalc() {
-  refresh.value += 1;
+function closeDialog() {
+  dialogMode.value = null;
+  error.value = '';
 }
-
+function save() {
+  error.value = '';
+  if (!form.energy.trim() || !form.unit.trim()) {
+    error.value = '请填写能源名称与计量单位';
+    return;
+  }
+  if (!(Number(form.x) > 0)) {
+    error.value = 'X 用量须大于 0';
+    return;
+  }
+  if (!(Number(form.y) >= 0)) {
+    error.value = 'Y 电量不能为负数';
+    return;
+  }
+  if (factorStore.list.some(f => f.energy === form.energy.trim() && f.id !== editId.value)) {
+    error.value = '该能源品种已存在';
+    return;
+  }
+  const payload = {
+    energy: form.energy.trim(),
+    category: form.category,
+    unit: form.unit.trim(),
+    x: Number(form.x),
+    y: Number(form.y),
+    status: form.status
+  };
+  if (dialogMode.value === 'add') {
+    addFactor(payload);
+    flash(`已新增折算关系：${payload.x} ${payload.energy}（${payload.unit}） → ${payload.y} 电力（kWh）`);
+  } else {
+    updateFactor(editId.value, payload);
+    flash('折算关系已保存');
+  }
+  closeDialog();
+}
+function del(f: ConversionFactor) {
+  removeFactor(f.id);
+  if (aId.value === f.id) aId.value = factorStore.list[0]?.id || '';
+  if (bId.value === f.id) bId.value = factorStore.list[0]?.id || '';
+  flash(`已删除：${f.energy}`);
+}
 function exportCsv() {
-  const head = ['序号', '能源品种', '介质分类', '计量单位', '折标系数(kgce/单位)', '参考标准', '生效日期', '状态', '本期用量', '折标合计(tce)'];
-  const lines = rows.value.map((c, i) => [i + 1, c.name, c.category, c.unit, c.factor, c.standard, c.effective, c.status, c.amount, c.tce].join(','));
+  const head = ['序号', 'X 用量', '能源名称', '计量单位', '折算', 'Y 电量(kWh)', '单位折算电量(kWh/单位)', '介质分类', '状态', '更新时间'];
+  const lines = rows.value.map((f, i) => [
+    i + 1, f.x, f.energy, f.unit, '电力(kWh)', f.y, fmtNum(unitKwh(f), 4), f.category, f.status, f.updated
+  ].join(','));
   const blob = new Blob(['\uFEFF' + [head.join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = '折标系数.csv';
+  a.download = '折算系数.csv';
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -102,68 +156,43 @@ function exportCsv() {
 
 <template>
   <div class="sy-page">
-    <div class="sy-toolbar">
-      <span class="sy-label">统计期</span>
-      <select class="sy-select" :value="`${year} 年 ${month} 月`" @change="onSelectPeriod">
-        <option v-for="o in [year - 1 + ' 年 12 月', year + ' 年 ' + (month - 1 > 0 ? month - 1 : 12) + ' 月', year + ' 年 ' + month + ' 月']" :key="o" :value="o">{{ o }}</option>
+    <div class="sy-toolbar is-config">
+      <span class="sy-label">能源名称</span>
+      <input v-model="keyword" class="sy-input" type="text" placeholder="能源品种 / 计量单位" />
+      <span class="sy-label">介质分类</span>
+      <select v-model="categoryFilter" class="sy-select" data-field="category">
+        <option v-for="c in CONVERT_CATEGORIES" :key="c" :value="c">{{ c }}</option>
       </select>
       <div class="sy-actions">
-        <button type="button" class="sy-btn" @click="recalc">重新折算</button>
-        <button type="button" class="sy-btn" :class="{ 'is-on': editing }" @click="editing = !editing">{{ editing ? '完成编辑' : '编辑系数' }}</button>
-        <button type="button" class="sy-btn" @click="resetAll">恢复默认</button>
-        <button type="button" class="sy-btn is-primary" @click="exportCsv">导出系数</button>
+        <button type="button" class="sy-btn" @click="exportCsv">导出系数</button>
+        <button type="button" class="sy-btn is-primary" @click="openAdd">新增折算</button>
       </div>
-      <span class="sy-current">{{ title }} · 各类能源消耗量按折标系数统一换算为 tce</span>
+      <span class="sy-current">{{ title }} · 统一以电能 kWh 为折算基准</span>
     </div>
 
-    <div class="sy-tabs">
-      <button
-        v-for="c in COEFF_CATEGORIES"
-        :key="c"
-        type="button"
-        class="sy-tab"
-        :class="{ 'is-active': activeCategory === c }"
-        @click="pickCategory(c)"
-      >{{ c }}</button>
-      <span class="sy-scope">折标结果 = 用量 × 系数 ÷ 1000（kgce → tce）</span>
-    </div>
-
-    <div class="sy-kpis">
-      <div class="sy-kpi">
-        <span class="sy-kpi-label">系数条目</span>
-        <strong class="sy-kpi-value">{{ stats.total }}<i>项</i></strong>
-      </div>
-      <div class="sy-kpi is-ok">
-        <span class="sy-kpi-label">已启用</span>
-        <strong class="sy-kpi-value is-ok">{{ stats.enabled }}<i>项</i></strong>
-      </div>
-      <div class="sy-kpi is-warn">
-        <span class="sy-kpi-label">已停用</span>
-        <strong class="sy-kpi-value is-warn">{{ stats.disabled }}<i>项</i></strong>
-      </div>
-      <div class="sy-kpi">
-        <span class="sy-kpi-label">本期折标合计</span>
-        <strong class="sy-kpi-value">{{ fmt(stats.totalTce) }}<i>tce</i></strong>
-      </div>
+    <div class="sy-convert">
+      <span class="sy-convert-title">能源互算</span>
+      <select v-model="aId" class="sy-select" data-field="aId">
+        <option v-for="f in factorStore.list" :key="f.id" :value="f.id">{{ f.energy }}（{{ f.unit }}）</option>
+      </select>
+      <input v-model.number="aAmount" class="sy-input" type="number" min="0" data-field="aAmount" />
+      <span class="sy-hint">{{ aFactor?.unit || '' }}</span>
+      <span class="sy-convert-arrow">⇒</span>
+      <span class="sy-label">等效电量</span>
+      <span class="sy-convert-result" data-role="kwh">{{ fmtNum(kwhA) }}<i>kWh</i></span>
+      <span class="sy-convert-arrow">⇒</span>
+      <select v-model="bId" class="sy-select" data-field="bId">
+        <option v-for="f in factorStore.list" :key="f.id" :value="f.id">{{ f.energy }}（{{ f.unit }}）</option>
+      </select>
+      <span class="sy-convert-result" data-role="amountB">{{ fmtNum(amountB) }}<i>{{ bFactor?.unit || '' }}</i></span>
+      <span v-if="toast" class="sy-toast">{{ toast }}</span>
     </div>
 
     <div class="sy-body">
       <div class="sy-main">
-        <div class="sy-panel">
-          <div class="sy-panel-title">折标试算 · 输入用量即时换算</div>
-          <div class="sy-panel-row">
-            <span class="sy-label">能源品种</span>
-            <select v-model="calcId" class="sy-select" style="min-width:180px">
-              <option v-for="c in coefficients" :key="c.id" :value="c.id">{{ c.name }}（{{ c.unit }}）</option>
-            </select>
-            <span class="sy-label">用量</span>
-            <input v-model.number="calcAmount" class="sy-input" type="number" min="0" style="min-width:120px" />
-            <span class="sy-hint">{{ calcRow.unit }}</span>
-            <span class="sy-label">系数</span>
-            <span class="sy-tag">{{ fmt(calcRow.factor) }} kgce/{{ calcRow.unit }}</span>
-            <span class="sy-label">折标结果</span>
-            <span class="sy-calc-result">{{ fmt(calcTce) }}<i>tce</i></span>
-          </div>
+        <div class="sy-subbar">
+          <span class="sy-subbar-title">折算关系</span>
+          <span class="sy-subbar-path">X 用量 → Y 电力（kWh） · 单位折算电量 = Y ÷ X</span>
         </div>
 
         <div class="sy-tablewrap">
@@ -171,56 +200,105 @@ function exportCsv() {
             <thead>
               <tr>
                 <th class="is-idx">序号</th>
-                <th>能源品种</th>
+                <th>能源名称</th>
                 <th>介质分类</th>
                 <th>计量单位</th>
-                <th class="is-num">折标系数 (kgce/单位)</th>
-                <th>参考标准</th>
-                <th>生效日期</th>
+                <th class="is-num">X 用量</th>
+                <th>折算关系</th>
+                <th class="is-num">Y 电量 (kWh)</th>
+                <th class="is-num">单位折算电量 (kWh/单位)</th>
                 <th>状态</th>
-                <th class="is-num">本期用量</th>
-                <th class="is-num">折标合计 (tce)</th>
+                <th>更新时间</th>
                 <th>操作</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(c, i) in rows" :key="c.id" :class="{ 'is-off': c.status === '停用' }">
+              <tr v-for="(f, i) in rows" :key="f.id" :class="{ 'is-off': f.status === '停用' }">
                 <td class="is-idx">{{ i + 1 }}</td>
-                <td class="sy-name">{{ c.name }}</td>
-                <td><span class="sy-tag">{{ c.category }}</span></td>
-                <td>{{ c.unit }}</td>
+                <td class="sy-name">{{ f.energy }}</td>
+                <td><span class="sy-tag">{{ f.category }}</span></td>
+                <td>{{ f.unit }}</td>
                 <td class="is-num">
-                  <input
-                    v-if="editing"
-                    class="sy-cell-input"
-                    type="number"
-                    min="0"
-                    step="0.0001"
-                    :value="c.factor"
-                    @input="onFactorInput(c.id, $event)"
-                  />
-                  <span v-else class="sy-mono">{{ fmt(c.factor) }}</span>
+                  <input class="sy-cell-input is-x" type="number" min="0" step="any" data-k="x" :value="f.x" @change="onCell(f, 'x', $event)" />
                 </td>
-                <td>{{ c.standard }}</td>
-                <td class="sy-mono">{{ c.effective }}</td>
-                <td><span class="sy-status" :class="{ 'is-off': c.status === '停用' }">{{ c.status }}</span></td>
-                <td class="is-num">{{ fmt(c.amount) }}</td>
-                <td class="is-num">{{ fmt(c.tce) }}</td>
-                <td><button type="button" class="sy-op" @click="toggleStatus(c)">{{ c.status === '启用' ? '停用' : '启用' }}</button></td>
+                <td>
+                  <span class="sy-relation"><b>{{ f.x }}</b> {{ f.energy }}（{{ f.unit }}） ⇒ <em>{{ f.y }}</em> 电力（kWh）</span>
+                </td>
+                <td class="is-num">
+                  <input class="sy-cell-input is-y" type="number" min="0" step="any" data-k="y" :value="f.y" @change="onCell(f, 'y', $event)" />
+                </td>
+                <td class="is-num">{{ fmtNum(unitKwh(f), 4) }}</td>
+                <td><span class="sy-status" :class="{ 'is-off': f.status === '停用' }">{{ f.status }}</span></td>
+                <td class="sy-mono">{{ f.updated }}</td>
+                <td>
+                  <button type="button" class="sy-link" @click="openEdit(f)">编辑</button>
+                  <button type="button" class="sy-link" @click="toggleFactor(f.id)">{{ f.status === '启用' ? '停用' : '启用' }}</button>
+                  <button type="button" class="sy-link is-danger" @click="del(f)">删除</button>
+                </td>
               </tr>
+              <tr v-if="rows.length === 0"><td colspan="11" class="sy-empty">没有符合条件的折算关系</td></tr>
             </tbody>
           </table>
         </div>
       </div>
     </div>
 
-    <div class="sy-statbar">
-      <span class="sy-stat-title">折标汇总</span>
-      <span class="sy-stat-item">介质分类 <b>{{ COEFF_CATEGORIES.length - 1 }}</b> 类</span>
-      <span class="sy-stat-item">启用 <b class="is-ok">{{ stats.enabled }}</b> 项</span>
-      <span class="sy-stat-item">停用 <b class="is-warn">{{ stats.disabled }}</b> 项</span>
-      <span class="sy-stat-item">本期折标合计 <b>{{ fmt(stats.totalTce) }}</b> tce</span>
-      <span class="sy-stat-total">{{ title }} · {{ year }} 年 {{ month }} 月</span>
+    <div class="sy-mini">
+      <span>折算关系 <b>{{ stats.total }}</b> 条</span>
+      <span>启用 <b>{{ stats.enabled }}</b></span>
+      <span>停用 <b>{{ stats.disabled }}</b></span>
+      <span>当前列表 <b>{{ rows.length }}</b> 条</span>
+      <span class="is-right">X、Y 由录入维护 · 统一基准 电能 kWh</span>
+    </div>
+
+    <div v-if="dialogMode" class="sy-modal" @click.self="closeDialog">
+      <div class="sy-dialog">
+        <div class="sy-dialog-head">
+          <span>{{ dialogMode === 'add' ? '新增折算关系' : '编辑折算关系' }}</span>
+          <button type="button" class="sy-dialog-close" @click="closeDialog">×</button>
+        </div>
+        <div class="sy-dialog-body">
+          <div class="sy-form">
+            <div class="sy-form-item">
+              <span class="sy-form-label">能源名称<i>*</i></span>
+              <input v-model="form.energy" class="sy-form-input" type="text" data-field="energy" placeholder="请输入能源品种" />
+            </div>
+            <div class="sy-form-item">
+              <span class="sy-form-label">介质分类</span>
+              <select v-model="form.category" class="sy-form-select" data-field="factorCategory">
+                <option v-for="c in CONVERT_CATEGORIES.slice(1)" :key="c" :value="c">{{ c }}</option>
+              </select>
+            </div>
+            <div class="sy-form-item">
+              <span class="sy-form-label">计量单位<i>*</i></span>
+              <input v-model="form.unit" class="sy-form-input" type="text" data-field="unit" placeholder="L / kg / m³ / t" />
+            </div>
+            <div class="sy-form-item">
+              <span class="sy-form-label">状态</span>
+              <select v-model="form.status" class="sy-form-select" data-field="status">
+                <option value="启用">启用</option>
+                <option value="停用">停用</option>
+              </select>
+            </div>
+            <div class="sy-form-item">
+              <span class="sy-form-label">X 用量<i>*</i></span>
+              <input v-model.number="form.x" class="sy-form-input" type="number" min="0.0001" step="any" data-field="x" />
+            </div>
+            <div class="sy-form-item">
+              <span class="sy-form-label">Y 电量 (kWh)<i>*</i></span>
+              <input v-model.number="form.y" class="sy-form-input" type="number" min="0" step="any" data-field="y" />
+            </div>
+            <div class="sy-form-item is-full">
+              <span class="sy-form-readonly">{{ form.x || 0 }} {{ form.energy || '能源' }}（{{ form.unit || '单位' }}） ⇒ {{ form.y || 0 }} 电力（kWh）</span>
+            </div>
+            <div class="sy-form-item is-full"><span class="sy-form-error">{{ error }}</span></div>
+          </div>
+        </div>
+        <div class="sy-dialog-foot">
+          <button type="button" class="sy-btn" @click="closeDialog">取消</button>
+          <button type="button" class="sy-btn is-primary" @click="save">保存</button>
+        </div>
+      </div>
     </div>
   </div>
 </template>

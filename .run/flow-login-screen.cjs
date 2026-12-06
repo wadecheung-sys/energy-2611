@@ -1,4 +1,4 @@
-// 登录链路验收：登录页 → 数据大屏 → 点「进入后台」→ 后台业务页；首页驾驶舱为单一级导航
+// 登录链路验收：登录页 → 数据大屏 → 点「进入后台」→ 数据监测（后台落地页）；首页驾驶舱为单一级导航
 const { spawn } = require('child_process')
 const http = require('http')
 const fs = require('fs')
@@ -139,7 +139,7 @@ async function main () {
   console.log('3) homeRoute=', homeReady, 'frameReady=', frameReady, 'screenFrame=', JSON.stringify(frame), 'frameLoaded=', frameLoaded)
   await shot('flow-2-screen.png')
 
-  // 4. 点大屏「进入后台」应跳到带导航框架的业务页
+  // 4. 点大屏「进入后台」应落到「数据监测 · 用水表计监测」，并带完整导航框架
   const backendClick = await ev(`(() => {
     const f = document.querySelector('iframe[title*="数据大屏"]');
     const btn = f && f.contentDocument && f.contentDocument.querySelector('.backend-btn');
@@ -147,12 +147,13 @@ async function main () {
     window.postMessage({ type: 'energy:enter-backend' }, '*');
     return 'postMessage-fallback';
   })()`)
-  const backendReady = await waitFor('backend route', "location.hash.includes('/analysis/comprehensive')")
+  const backendReady = await waitFor('backend route', "location.hash.includes('/monitor/water')")
   await sleep(1200)
   const backend = await ev(`(() => ({
     submenus: document.querySelectorAll('.n-submenu').length,
     singleDash: (() => { const hit = [...document.querySelectorAll('.n-menu-item')].find(e => e.textContent.includes('首页驾驶舱')); return !!hit && !hit.closest('.n-submenu'); })(),
-    kpis: document.querySelectorAll('.biz-kpi-value').length
+    meterCards: document.querySelectorAll('.mc-page .mc-card').length,
+    pageTitle: (document.querySelector('.mc-page')?.getAttribute('data-page-title') || '')
   }))()`)
   console.log('4) backendClick=', backendClick, 'backendRoute=', backendReady, 'backend=', JSON.stringify(backend))
   await shot('flow-3-backend.png')
@@ -173,7 +174,7 @@ async function main () {
 
   console.log('errors=', errors.length, errors.slice(0, 5))
   console.log('netFail=', netFail.length, netFail.slice(0, 3))
-  const ok = loginReady && loginUiOk && homeReady && frameReady && frame.exists && frameLoaded && backendReady && backend.singleDash && backend.submenus >= 8 && backToScreen
+  const ok = loginReady && loginUiOk && homeReady && frameReady && frame.exists && frameLoaded && backendReady && backend.meterCards > 0 && backend.singleDash && backend.submenus >= 8 && backToScreen
   console.log('FLOW_OK=', ok)
   try { chrome.kill() } catch (e) {}
   process.exit(ok && !errors.length ? 0 : 1)

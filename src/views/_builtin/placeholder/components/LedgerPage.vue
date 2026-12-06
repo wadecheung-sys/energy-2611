@@ -214,7 +214,7 @@ function onFile(e: Event) {
     </div>
 
     <div class="lp-foot">
-      <span>最终修改人：admin</span>
+      <span>最终修改人：李海涛</span>
       <span>修改时间：{{ modifiedAt }}</span>
     </div>
 

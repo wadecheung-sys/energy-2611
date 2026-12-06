@@ -1,6 +1,20 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import { buildUsers, USER_ROLES, SYS_LEVEL_NAMES, SYS_ORG_BY_ID, type SysUser, type UserRole } from '@/data/system-pages';
+import { computed, reactive, ref } from 'vue';
+import {
+  USER_ROLES,
+  SYS_LEVEL_NAMES,
+  orgStore,
+  orgPathOf,
+  userStore,
+  addUser,
+  updateUser,
+  removeUser,
+  toggleUser,
+  resetUserPassword,
+  userOrgPath,
+  type SysUser,
+  type UserRole
+} from '@/data/system-pages';
 
 defineOptions({ name: 'UserManagePage' });
 
@@ -10,54 +24,48 @@ const props = defineProps<{
   moduleTitle: string;
 }>();
 
-const initial = new Date();
-const year = ref(initial.getFullYear());
-const month = ref(initial.getMonth() + 1);
-const refresh = ref(0);
 const keyword = ref('');
 const roleFilter = ref<'全部' | UserRole>('全部');
 const statusFilter = ref<'全部' | '在用' | '停用'>('全部');
-const levelFilter = ref<0 | 1 | 2 | 3 | 4>(0);
-const editing = ref(false);
-const pageSize = 12;
 const page = ref(1);
-const statusOverride = ref<Record<string, '在用' | '停用'>>({});
+const pageSize = 12;
+const dialogMode = ref<'add' | 'edit' | null>(null);
+const editId = ref('');
+const error = ref('');
+const toast = ref('');
+const form = reactive({
+  account: '',
+  name: '',
+  orgId: 'g0',
+  role: '单位填报员' as UserRole,
+  phone: '',
+  email: '',
+  status: '在用' as '在用' | '停用'
+});
 
-function fmt(n: number): string {
-  return Number(n || 0).toLocaleString('zh-CN');
-}
-
-const users = computed<SysUser[]>(() =>
-  buildUsers(year.value, month.value, refresh.value).map(u => ({ ...u, status: statusOverride.value[u.id] || u.status }))
-);
+const users = computed<SysUser[]>(() => userStore.list);
 
 const filtered = computed<SysUser[]>(() => {
   const kw = keyword.value.trim().toLowerCase();
   return users.value.filter(u => {
     if (roleFilter.value !== '全部' && u.role !== roleFilter.value) return false;
     if (statusFilter.value !== '全部' && u.status !== statusFilter.value) return false;
-    if (kw && !u.account.toLowerCase().includes(kw) && !u.name.includes(kw) && !u.orgPath.includes(kw)) return false;
-    if (levelFilter.value !== 0 && SYS_ORG_BY_ID[u.orgId]?.level !== levelFilter.value) return false;
+    if (kw && !u.account.toLowerCase().includes(kw) && !u.name.toLowerCase().includes(kw) && !u.phone.includes(kw) && !userOrgPath(u).includes(kw)) return false;
     return true;
   });
 });
 
 const totalPages = computed(() => Math.max(1, Math.ceil(filtered.value.length / pageSize)));
 const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize, page.value * pageSize));
-
-const stats = computed(() => {
-  const all = users.value;
-  return {
-    total: all.length,
-    on: all.filter(u => u.status === '在用').length,
-    off: all.filter(u => u.status === '停用').length,
-    admin: all.filter(u => u.role === '集团管理员').length
-  };
-});
+const stats = computed(() => ({
+  total: users.value.length,
+  on: users.value.filter(u => u.status === '在用').length,
+  off: users.value.filter(u => u.status === '停用').length,
+  admin: users.value.filter(u => u.role === '集团管理员').length
+}));
 
 function changePage(delta: number) {
-  const next = Math.min(totalPages.value, Math.max(1, page.value + delta));
-  page.value = next;
+  page.value = Math.min(totalPages.value, Math.max(1, page.value + delta));
 }
 function resetFilter() {
   keyword.value = '';
@@ -65,20 +73,79 @@ function resetFilter() {
   statusFilter.value = '全部';
   page.value = 1;
 }
-function toggleEdit() {
-  editing.value = !editing.value;
+function flash(msg: string) {
+  toast.value = msg;
+  window.setTimeout(() => { toast.value = ''; }, 4000);
 }
-function pickLevel(lv: number) {
-  levelFilter.value = lv as 0 | 1 | 2 | 3 | 4;
+function openAdd() {
+  dialogMode.value = 'add';
+  editId.value = '';
+  error.value = '';
+  form.account = '';
+  form.name = '';
+  form.orgId = 'g0';
+  form.role = '单位填报员';
+  form.phone = '';
+  form.email = '';
+  form.status = '在用';
 }
-function toggleStatus(u: SysUser) {
-  const next = u.status === '在用' ? '停用' : '在用';
-  statusOverride.value = { ...statusOverride.value, [u.id]: next };
+function openEdit(u: SysUser) {
+  dialogMode.value = 'edit';
+  editId.value = u.id;
+  error.value = '';
+  form.account = u.account;
+  form.name = u.name;
+  form.orgId = u.orgId;
+  form.role = u.role;
+  form.phone = u.phone;
+  form.email = u.email;
+  form.status = u.status;
 }
-
+function closeDialog() {
+  dialogMode.value = null;
+  error.value = '';
+}
+function save() {
+  error.value = '';
+  if (!form.account.trim() || !form.name.trim()) {
+    error.value = '请填写账号与姓名';
+    return;
+  }
+  if (users.value.some(u => u.account === form.account.trim() && u.id !== editId.value)) {
+    error.value = '账号已存在，请更换';
+    return;
+  }
+  const payload = {
+    account: form.account.trim(),
+    name: form.name.trim(),
+    orgId: form.orgId,
+    role: form.role,
+    phone: form.phone.trim() || '—',
+    email: form.email.trim() || `${form.account.trim()}@tgport.cn`,
+    status: form.status
+  };
+  if (dialogMode.value === 'add') {
+    addUser(payload);
+    page.value = 1;
+    flash(`已新增账号：${payload.account}`);
+  } else {
+    updateUser(editId.value, payload);
+    flash('账号信息已保存');
+  }
+  closeDialog();
+}
+function del(u: SysUser) {
+  removeUser(u.id);
+  if (page.value > totalPages.value) page.value = totalPages.value;
+  flash(`已删除账号：${u.account}`);
+}
+function resetPwd(u: SysUser) {
+  const pwd = resetUserPassword(u.id);
+  flash(`已重置 ${u.account} 的登录密码：${pwd}`);
+}
 function exportCsv() {
-  const head = ['序号', '账号', '姓名', '所属组织', '角色', '数据权限范围', '状态', '最后登录', '联系电话'];
-  const lines = filtered.value.map((u, i) => [i + 1, u.account, u.name, u.orgPath, u.role, u.scope, u.status, u.last, u.phone].join(','));
+  const head = ['序号', '账号', '姓名', '所属组织', '角色', '手机', '邮箱', '状态', '创建日期', '最后登录'];
+  const lines = filtered.value.map((u, i) => [i + 1, u.account, u.name, userOrgPath(u), u.role, u.phone, u.email, u.status, u.created, u.last].join(','));
   const blob = new Blob(['\uFEFF' + [head.join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -91,65 +158,34 @@ function exportCsv() {
 
 <template>
   <div class="sy-page">
-    <div class="sy-toolbar">
+    <div class="sy-toolbar is-config">
       <span class="sy-label">账号 / 姓名</span>
-      <input v-model="keyword" class="sy-input" type="text" placeholder="账号、姓名或所属组织" />
+      <input v-model="keyword" class="sy-input" type="text" placeholder="账号、姓名、手机或所属组织" />
       <span class="sy-label">角色</span>
-      <select v-model="roleFilter" class="sy-select">
+      <select v-model="roleFilter" class="sy-select" data-field="role">
         <option value="全部">全部角色</option>
         <option v-for="r in USER_ROLES" :key="r" :value="r">{{ r }}</option>
       </select>
       <span class="sy-label">状态</span>
-      <select v-model="statusFilter" class="sy-select">
+      <select v-model="statusFilter" class="sy-select" data-field="status">
         <option value="全部">全部状态</option>
         <option value="在用">在用</option>
         <option value="停用">停用</option>
       </select>
       <div class="sy-actions">
         <button type="button" class="sy-btn" @click="resetFilter">重置</button>
-        <button type="button" class="sy-btn" :class="{ 'is-on': editing }" @click="toggleEdit">{{ editing ? '完成编辑' : '编辑用户' }}</button>
-        <button type="button" class="sy-btn is-primary" @click="exportCsv">导出用户</button>
+        <button type="button" class="sy-btn" @click="exportCsv">导出用户</button>
+        <button type="button" class="sy-btn is-primary" @click="openAdd">新增用户</button>
       </div>
-      <span class="sy-current">{{ title }} · 按四级组织授予数据权限（集团 / 分公司 / 单位 / 班组）</span>
-    </div>
-
-    <div class="sy-tabs">
-      <button type="button" class="sy-tab" :class="{ 'is-active': levelFilter === 0 }" @click="levelFilter = 0">全部层级</button>
-      <button v-for="(lv, i) in SYS_LEVEL_NAMES" :key="lv" type="button" class="sy-tab" :class="{ 'is-active': levelFilter === i + 1 }" @click="pickLevel(i + 1)">{{ lv }}权限</button>
-      <span class="sy-scope">共 {{ filtered.length }} 个账号 · 当前第 {{ page }} / {{ totalPages }} 页</span>
-    </div>
-
-    <div class="sy-kpis">
-      <div class="sy-kpi">
-        <span class="sy-kpi-label">账号总数</span>
-        <strong class="sy-kpi-value">{{ fmt(stats.total) }}<i>个</i></strong>
-      </div>
-      <div class="sy-kpi is-ok">
-        <span class="sy-kpi-label">在用账号</span>
-        <strong class="sy-kpi-value is-ok">{{ fmt(stats.on) }}<i>个</i></strong>
-      </div>
-      <div class="sy-kpi is-warn">
-        <span class="sy-kpi-label">停用账号</span>
-        <strong class="sy-kpi-value is-warn">{{ fmt(stats.off) }}<i>个</i></strong>
-      </div>
-      <div class="sy-kpi">
-        <span class="sy-kpi-label">集团管理员</span>
-        <strong class="sy-kpi-value">{{ fmt(stats.admin) }}<i>个</i></strong>
-      </div>
+      <span class="sy-current">{{ title }} · 账号、角色与所属组织维护</span>
     </div>
 
     <div class="sy-body">
       <div class="sy-main">
-        <div class="sy-panel">
-          <div class="sy-panel-title">数据权限模型 · 四级组织逐层收敛</div>
-          <div class="sy-panel-row">
-            <span class="sy-tag">集团管理员 → 全集团</span>
-            <span class="sy-tag">分公司管理员 → 本分公司及下级</span>
-            <span class="sy-tag">单位填报员 → 本单位</span>
-            <span class="sy-tag">班组查看员 → 本班组</span>
-            <span class="sy-tag">审计员 → 全集团只读</span>
-            <span class="sy-hint">权限沿组织树下卷，账号仅可见其层级路径内的数据</span>
-          </div>
+        <div class="sy-subbar">
+          <span class="sy-subbar-title">账号列表</span>
+          <span class="sy-subbar-path">共 {{ filtered.length }} 个账号 · 按所属组织授予角色</span>
+          <div class="sy-actions"><span v-if="toast" class="sy-toast">{{ toast }}</span></div>
         </div>
 
         <div class="sy-tablewrap">
@@ -161,10 +197,11 @@ function exportCsv() {
                 <th>姓名</th>
                 <th>所属组织</th>
                 <th>角色</th>
-                <th>数据权限范围</th>
+                <th>手机</th>
+                <th>邮箱</th>
                 <th>状态</th>
+                <th>创建日期</th>
                 <th>最后登录</th>
-                <th>联系电话</th>
                 <th>操作</th>
               </tr>
             </thead>
@@ -173,14 +210,21 @@ function exportCsv() {
                 <td class="is-idx">{{ (page - 1) * pageSize + i + 1 }}</td>
                 <td class="sy-mono">{{ u.account }}</td>
                 <td class="sy-name">{{ u.name }}</td>
-                <td>{{ u.orgPath }}</td>
+                <td>{{ userOrgPath(u) }}</td>
                 <td><span class="sy-tag">{{ u.role }}</span></td>
-                <td>{{ u.scope }}</td>
-                <td><span class="sy-status" :class="{ 'is-off': u.status === '停用' }">{{ u.status }}</span></td>
-                <td class="sy-mono">{{ u.last }}</td>
                 <td class="sy-mono">{{ u.phone }}</td>
-                <td><button type="button" class="sy-op" :disabled="!editing" @click="toggleStatus(u)">{{ editing ? '切换状态' : '查看' }}</button></td>
+                <td class="sy-mono">{{ u.email }}</td>
+                <td><span class="sy-status" :class="{ 'is-off': u.status === '停用' }">{{ u.status }}</span></td>
+                <td class="sy-mono">{{ u.created }}</td>
+                <td class="sy-mono">{{ u.last }}</td>
+                <td>
+                  <button type="button" class="sy-link" @click="openEdit(u)">编辑</button>
+                  <button type="button" class="sy-link" @click="resetPwd(u)">重置密码</button>
+                  <button type="button" class="sy-link" @click="toggleUser(u.id)">{{ u.status === '在用' ? '停用' : '启用' }}</button>
+                  <button type="button" class="sy-link is-danger" @click="del(u)">删除</button>
+                </td>
               </tr>
+              <tr v-if="paged.length === 0"><td colspan="11" class="sy-empty">没有符合条件的账号</td></tr>
             </tbody>
           </table>
         </div>
@@ -193,13 +237,66 @@ function exportCsv() {
       </div>
     </div>
 
-    <div class="sy-statbar">
-      <span class="sy-stat-title">账号汇总</span>
-      <span class="sy-stat-item">在用 <b class="is-ok">{{ stats.on }}</b></span>
-      <span class="sy-stat-item">停用 <b class="is-warn">{{ stats.off }}</b></span>
-      <span class="sy-stat-item">集团管理员 <b>{{ stats.admin }}</b></span>
-      <span class="sy-stat-item">分公司 / 单位 / 班组三级权限覆盖 <b>4</b> 层组织</span>
-      <span class="sy-stat-total">{{ title }} · {{ year }} 年 {{ month }} 月</span>
+    <div class="sy-mini">
+      <span>账号总数 <b>{{ stats.total }}</b></span>
+      <span>在用 <b>{{ stats.on }}</b></span>
+      <span>停用 <b>{{ stats.off }}</b></span>
+      <span>集团管理员 <b>{{ stats.admin }}</b></span>
+      <span>角色 <b>{{ USER_ROLES.length }}</b> 类</span>
+      <span class="is-right">所属组织取自组织架构 · {{ SYS_LEVEL_NAMES.join(' / ') }}</span>
+    </div>
+
+    <div v-if="dialogMode" class="sy-modal" @click.self="closeDialog">
+      <div class="sy-dialog">
+        <div class="sy-dialog-head">
+          <span>{{ dialogMode === 'add' ? '新增用户' : '编辑用户' }}</span>
+          <button type="button" class="sy-dialog-close" @click="closeDialog">×</button>
+        </div>
+        <div class="sy-dialog-body">
+          <div class="sy-form">
+            <div class="sy-form-item">
+              <span class="sy-form-label">登录账号<i>*</i></span>
+              <input v-model="form.account" class="sy-form-input" type="text" data-field="account" placeholder="请输入登录账号" />
+            </div>
+            <div class="sy-form-item">
+              <span class="sy-form-label">姓名<i>*</i></span>
+              <input v-model="form.name" class="sy-form-input" type="text" data-field="name" placeholder="请输入姓名" />
+            </div>
+            <div class="sy-form-item is-full">
+              <span class="sy-form-label">所属组织</span>
+              <select v-model="form.orgId" class="sy-form-select" data-field="orgId">
+                <option v-for="n in orgStore.list" :key="n.id" :value="n.id">{{ SYS_LEVEL_NAMES[n.level - 1] }} · {{ orgPathOf(n.id) }}</option>
+              </select>
+            </div>
+            <div class="sy-form-item">
+              <span class="sy-form-label">角色</span>
+              <select v-model="form.role" class="sy-form-select" data-field="role">
+                <option v-for="r in USER_ROLES" :key="r" :value="r">{{ r }}</option>
+              </select>
+            </div>
+            <div class="sy-form-item">
+              <span class="sy-form-label">状态</span>
+              <select v-model="form.status" class="sy-form-select" data-field="status">
+                <option value="在用">在用</option>
+                <option value="停用">停用</option>
+              </select>
+            </div>
+            <div class="sy-form-item">
+              <span class="sy-form-label">手机</span>
+              <input v-model="form.phone" class="sy-form-input" type="text" data-field="phone" placeholder="请输入手机号" />
+            </div>
+            <div class="sy-form-item">
+              <span class="sy-form-label">邮箱</span>
+              <input v-model="form.email" class="sy-form-input" type="text" data-field="email" placeholder="留空则按账号生成" />
+            </div>
+            <div class="sy-form-item is-full"><span class="sy-form-error">{{ error }}</span></div>
+          </div>
+        </div>
+        <div class="sy-dialog-foot">
+          <button type="button" class="sy-btn" @click="closeDialog">取消</button>
+          <button type="button" class="sy-btn is-primary" @click="save">保存</button>
+        </div>
+      </div>
     </div>
   </div>
 </template>

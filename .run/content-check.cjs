@@ -21,10 +21,10 @@ const PAGES = [
   ['analysis/idle', '空载待机能耗统计', 'biz'],
   ['dual-carbon/ledger', '碳排放台账', 'biz'],
   ['dual-carbon/emission', '碳排放', 'biz'],
-  ['reports/company', '公司报表', 'biz'],
-  ['reports/loss', '线损率报表', 'biz'],
-  ['analysis/report', '能耗报表', 'biz'],
-  ['reports/device', '重点能耗设备报表', 'biz'],
+  ['reports/company', '公司报表', 'dim'],
+  ['reports/loss', '线损率报表', 'loss'],
+  ['analysis/report', '能流分析', 'flow'],
+  ['reports/device', '重点能耗设备报表', 'dim'],
   ['dual-carbon/decompose', '碳分解核算', 'biz']
 ]
 const BANNED = ['演示', 'mock', '模拟', '样例', '原型', 'demo', '假数据', '测试数据', '仅供']
@@ -67,7 +67,7 @@ async function main () {
     if (!expectContent) return
     // Pages 懒加载 chunk 较慢：等页面主体真正渲染后再断言
     for (let i = 0; i < 40; i++) {
-      if (await ev("Boolean(document.querySelector('.biz-kpi-value') || document.querySelector('.legacy-tab'))") === true) break
+      if (await ev("Boolean(document.querySelector('.biz-kpi-value') || document.querySelector('.legacy-tab') || document.querySelector('.fa-flow') || document.querySelector('.dr-page') || document.querySelector('.ll-page'))") === true) break
       await sleep(700)
     }
   }
@@ -119,15 +119,85 @@ async function main () {
       banned: ${JSON.stringify(BANNED)}.filter(w => t.includes(w))
     };
   })()`
+  const flowExpr = title => `(async () => {
+    const link = document.querySelector('.fa-link.is-alarm');
+    if (link) link.dispatchEvent(new MouseEvent('mouseenter', { clientX: 520, clientY: 320 }));
+    await new Promise(r => setTimeout(r, 260));
+    const t = document.body.innerText;
+    const tip = document.querySelector('.fa-tip');
+    return {
+      title: t.includes(${JSON.stringify(title)}),
+      flow: document.querySelectorAll('.fa-flow').length,
+      cols: document.querySelectorAll('.fa-col-title').length,
+      nodes: document.querySelectorAll('.fa-node').length,
+      links: document.querySelectorAll('.fa-link').length,
+      alarms: document.querySelectorAll('.fa-link.is-alarm').length,
+      rows: document.querySelectorAll('.fa-table tbody tr').length,
+      tip: tip ? 1 : 0,
+      tipText: tip ? tip.innerText : '',
+      explain: ${JSON.stringify(EXPLAIN)}.filter(w => t.includes(w)),
+      banned: ${JSON.stringify(BANNED)}.filter(w => t.includes(w))
+    };
+  })()`
+  // 能耗报表·公司报表 / 重点能耗设备报表：维度报表（多级树 + 逐期大表 + 常驻统计栏）
+  const dimExpr = title => `(() => {
+    const t = document.body.innerText;
+    const root = document.querySelector('.dr-page');
+    return {
+      title: t.includes(${JSON.stringify(title)}),
+      root: root ? 1 : 0,
+      variant: root?.getAttribute('data-variant') || '',
+      mediumTabs: document.querySelectorAll('.dr-medium-tab').length,
+      periodTabs: document.querySelectorAll('.dr-period-tab').length,
+      heads: document.querySelectorAll('.dr-table thead th').length,
+      rows: document.querySelectorAll('.dr-table tbody tr').length,
+      nodes: document.querySelectorAll('.dr-node').length,
+      checks: document.querySelectorAll('.dr-check').length,
+      lv4: document.querySelectorAll('.dr-lv-4').length,
+      statbar: document.querySelector('.dr-statbar') ? 1 : 0,
+      leafHead: document.querySelectorAll('.dr-table thead th.dr-fixed-head')[2]?.innerText || '',
+      explain: ${JSON.stringify(EXPLAIN)}.filter(w => t.includes(w)),
+      banned: ${JSON.stringify(BANNED)}.filter(w => t.includes(w))
+    };
+  })()`
+  // 能耗报表·线损率报表：进线 − 出线逐级损耗 + 构成 + 趋势 + 明细 + 常驻统计栏
+  const lossExpr = title => `(() => {
+    const t = document.body.innerText;
+    return {
+      title: t.includes(${JSON.stringify(title)}),
+      root: document.querySelector('.ll-page') ? 1 : 0,
+      kpis: document.querySelectorAll('.ll-kpi').length,
+      stages: document.querySelectorAll('.ll-stage').length,
+      links: document.querySelectorAll('.ll-loss-link').length,
+      compRows: document.querySelectorAll('.ll-comp-row').length,
+      canvas: document.querySelectorAll('.ll-chart canvas').length,
+      rows: document.querySelectorAll('.ll-table tbody tr').length,
+      statbar: document.querySelector('.ll-statbar') ? 1 : 0,
+      formula: t.includes('进线电量') && t.includes('出线电量') && t.includes('线损电量') && t.includes('线损率'),
+      explain: ${JSON.stringify(EXPLAIN)}.filter(w => t.includes(w)),
+      banned: ${JSON.stringify(BANNED)}.filter(w => t.includes(w))
+    };
+  })()`
   const judge = (r, mode) => {
     if (!r || r.__err) return false
     if (mode === 'legacy') return !!(r.title && r.tabs === 4 && r.canvas >= 3 && r.rows >= 7 && r.legend >= 10 && r.tools >= 6 && r.explain.length === 0 && r.banned.length === 0)
+    if (mode === 'flow') return !!(r.title && r.flow === 1 && r.cols === 4 && r.nodes >= 29 && r.links >= 28 &&
+      r.alarms >= 8 && r.rows >= 4 && r.tip === 1 &&
+      ['当前能耗', '单吨能耗（能源单耗）', '计划能耗（能源单耗）'].every(x => r.tipText.includes(x)) &&
+      r.explain.length === 0 && r.banned.length === 0)
+    if (mode === 'dim') return !!(r.title && r.root === 1 && r.mediumTabs === 5 && r.periodTabs === 4 &&
+      r.heads === 34 && r.rows > 0 && r.nodes >= 3 && r.checks >= 3 && r.statbar === 1 &&
+      r.explain.length === 0 && r.banned.length === 0)
+    if (mode === 'loss') return !!(r.title && r.root === 1 && r.kpis === 4 && r.stages === 4 && r.links === 3 &&
+      r.compRows === 3 && r.canvas >= 1 && r.rows >= 8 && r.statbar === 1 && r.formula &&
+      r.explain.length === 0 && r.banned.length === 0)
     return !!(r.title && r.kpis > 0 && r.canvas > 0 && r.rows > 1 && r.explain.length === 0 && r.banned.length === 0)
   }
 
   let okCount = 0
   for (const [hash, title, mode] of PAGES) {
-    const expr = mode === 'legacy' ? legacyExpr(title) : bizExpr(title)
+    const expr = mode === 'legacy' ? legacyExpr(title) : mode === 'flow' ? flowExpr(title) :
+      mode === 'dim' ? dimExpr(title) : mode === 'loss' ? lossExpr(title) : bizExpr(title)
     await go('/' + hash)
     let r = await ev(expr)
     let ok = judge(r, mode)
@@ -142,6 +212,12 @@ async function main () {
     const d = r || {}
     if (mode === 'legacy') {
       console.log(`  ${ok ? 'OK ' : 'BAD'} ${hash.padEnd(28)} tabs=${d.tabs} canvas=${d.canvas} rows=${d.rows} legend=${d.legend} tools=${d.tools} title=${d.title} explain=${(d.explain || []).join(',') || '-'} banned=${(d.banned || []).join(',') || '-'}`)
+    } else if (mode === 'flow') {
+      console.log(`  ${ok ? 'OK ' : 'BAD'} ${hash.padEnd(28)} flow=${d.flow} cols=${d.cols} nodes=${d.nodes} links=${d.links} alarms=${d.alarms} tip=${d.tip} rows=${d.rows} title=${d.title} explain=${(d.explain || []).join(',') || '-'} banned=${(d.banned || []).join(',') || '-'}`)
+    } else if (mode === 'dim') {
+      console.log(`  ${ok ? 'OK ' : 'BAD'} ${hash.padEnd(28)} variant=${d.variant} tabs=${d.mediumTabs}/${d.periodTabs} heads=${d.heads} rows=${d.rows} nodes=${d.nodes} leafHead=${d.leafHead} statbar=${d.statbar} title=${d.title} explain=${(d.explain || []).join(',') || '-'} banned=${(d.banned || []).join(',') || '-'}`)
+    } else if (mode === 'loss') {
+      console.log(`  ${ok ? 'OK ' : 'BAD'} ${hash.padEnd(28)} kpis=${d.kpis} stages=${d.stages} links=${d.links} comp=${d.compRows} canvas=${d.canvas} rows=${d.rows} formula=${d.formula} title=${d.title} explain=${(d.explain || []).join(',') || '-'} banned=${(d.banned || []).join(',') || '-'}`)
     } else {
       console.log(`  ${ok ? 'OK ' : 'BAD'} ${hash.padEnd(28)} kpis=${d.kpis} canvas=${d.canvas} rows=${d.rows} title=${d.title} explain=${(d.explain || []).join(',') || '-'} banned=${(d.banned || []).join(',') || '-'}`)
     }
