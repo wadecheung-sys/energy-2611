@@ -600,3 +600,177 @@
   box-shadow: 0 10px 30px rgba(4, 12, 28, 0.6);
 }
 
+/* ---------------------------------------------------------------- 系统管理统一配置界面 */
+.sy-page.is-console {
+  min-height: calc(100vh - 172px);
+  background: #0b1728;
+  border-color: #1e3452;
+  border-radius: 6px;
+  color: #d7e4f7;
+}
+.is-console.sy-page > .sy-toolbar {
+  min-height: 56px;
+  box-sizing: border-box;
+  gap: 9px;
+  padding: 11px 14px;
+  background: #0e1d31;
+  border-bottom: 1px solid #1e3452;
+}
+.is-console .sy-toolbar .sy-actions { margin-left: auto; }
+.is-console .sy-label { color: #8fa6c3; }
+.is-console .sy-select,
+.is-console .sy-input {
+  height: 32px;
+  min-width: 128px;
+  box-sizing: border-box;
+  padding: 5px 10px;
+  background: #0a1729;
+  border-color: #294564;
+  border-radius: 4px;
+  line-height: 20px;
+}
+.is-console .sy-input { min-width: 180px; }
+.is-console .sy-select:focus,
+.is-console .sy-input:focus { outline: none; border-color: #3b9dff; }
+.is-console .sy-btn {
+  height: 32px;
+  box-sizing: border-box;
+  padding: 5px 13px;
+  background: #10233b;
+  border-color: #294564;
+  border-radius: 4px;
+  color: #c4d5eb;
+}
+.is-console .sy-btn:hover { background: #142b47; border-color: #3b9dff; }
+.is-console .sy-btn.is-primary { background: #287fd1; border-color: #287fd1; }
+.is-console .sy-btn.is-primary:hover { background: #3595e7; border-color: #3595e7; }
+.is-console .sy-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+.is-console .sy-body { gap: 12px; padding: 12px; background: #0b1728; }
+.is-console .sy-main { gap: 0; }
+.is-console .sy-tree {
+  flex-basis: 246px;
+  background: #0e1d31;
+  border-color: #1e3452;
+  border-radius: 5px;
+}
+.is-console .sy-tree-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 12px;
+  background: #101f34;
+  border-color: #1e3452;
+  color: #d7e4f7;
+  font-weight: 600;
+}
+.is-console .sy-tree-head span:last-child { color: #7f96b5; font-size: 11px; font-weight: 400; }
+.is-console .sy-tree-list { padding: 7px; }
+.is-console .sy-tree-item { min-height: 29px; box-sizing: border-box; }
+.is-console .sy-tree-item.is-active { background: rgba(59, 157, 255, 0.14); box-shadow: inset 2px 0 #3b9dff; }
+.is-console .sy-tree-tag { min-width: 38px; background: rgba(100, 132, 170, 0.13); }
+.is-console .sy-info {
+  gap: 26px;
+  margin-bottom: 12px;
+  padding: 10px 13px;
+  background: #0e1d31;
+  border-color: #1e3452;
+  border-radius: 5px;
+}
+.is-console .sy-info-value { font-size: 13px; font-weight: 500; }
+.is-console .sy-subbar {
+  min-height: 43px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  background: #101f34;
+  border-color: #1e3452;
+  border-radius: 5px 5px 0 0;
+}
+.is-console .sy-subbar-title { color: #d7e4f7; font-size: 13px; }
+.is-console .sy-subbar-path { color: #8299b7; }
+.is-console .sy-subbar-note { margin-left: auto; color: #6fb4ff; font-size: 11px; }
+.is-console .sy-subbar .sy-btn { height: 29px; padding-top: 3px; padding-bottom: 3px; }
+.is-console .sy-tablewrap { background: #0c192b; border-color: #1e3452; border-radius: 0 0 5px 5px; }
+.is-console .sy-table th {
+  padding: 9px 10px;
+  background: #2869ad;
+  border-bottom: 1px solid #3a7cb9;
+  color: #f1f7ff;
+  font-weight: 500;
+}
+.is-console .sy-table td { height: 36px; box-sizing: border-box; padding: 7px 10px; border-color: #1b304b; color: #c6d5e8; }
+.is-console .sy-table tbody tr:hover { background: rgba(59, 157, 255, 0.055); }
+.is-console .sy-table tbody tr:last-child td { border-bottom: none; }
+.is-console .sy-tag { background: rgba(59, 157, 255, 0.1); color: #83bdf5; }
+.is-console .sy-relation { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.is-console .sy-relation b { color: #6fb4ff; font-weight: 500; }
+.is-console .sy-relation .sy-cell-input { width: 72px; height: 28px; box-sizing: border-box; background: #0a1729; }
+.is-console .sy-relation .sy-cell-input.is-x,
+.is-console .sy-relation .sy-cell-input.is-y { width: 72px; }
+.is-console .sy-status { padding: 2px 8px; border-radius: 4px; }
+.is-console .sy-link { padding: 3px 5px; color: #72b7f5; }
+.is-console .sy-pager { padding: 10px 0 0; }
+.is-console .sy-pager .sy-btn { height: 29px; }
+.is-console .sy-empty { height: 100px; }
+.is-console .sy-toast { color: #66d99a; }
+
+/* 能源互算与阈值新增：作为主工作区的一部分，不再叠加装饰卡片 */
+.is-console .sy-convert {
+  gap: 10px;
+  margin: 12px 12px 0;
+  padding: 12px;
+  background: #0e1d31;
+  border: 1px solid #1e3452;
+  border-radius: 5px;
+}
+.is-console .sy-convert-title { min-width: 70px; color: #d7e4f7; }
+.is-console .sy-convert-result { background: #102840; border-color: #2a5378; color: #73d9a2; }
+.is-console .sy-convert .sy-input { min-width: 100px; width: 110px; }
+.is-console .sy-convert .sy-select { min-width: 150px; }
+.is-console .ac-add {
+  margin: 12px 12px 0;
+  padding: 12px;
+  background: #0e1d31;
+  border-color: #1e3452;
+  border-radius: 5px;
+}
+.is-console .ac-add .sy-panel-title { margin-bottom: 10px; color: #d7e4f7; }
+.is-console .ac-add .sy-panel-row { gap: 9px; }
+.is-console .ac-add .sy-panel-row .sy-label { min-width: auto; }
+.is-console .ac-add .sy-input { min-width: 100px; width: 110px; }
+.is-console .ac-org-filter { min-width: 210px !important; }
+.is-console .ac-org-select { min-width: 200px !important; }
+
+/* 排班只保留必要上下文、循环说明、排班矩阵和一张统计表 */
+.is-console .ss-info { margin: 12px 12px 0; }
+.is-console .ss-cycle {
+  gap: 8px 16px;
+  margin: 10px 12px 0;
+  padding: 0 2px;
+  background: transparent;
+  border: none;
+  color: #8299b7;
+}
+.is-console .ss-cycle-title { color: #9fc7ed; }
+.is-console .ss-cycle-item {
+  padding: 3px 8px;
+  background: #0e1d31;
+  border: 1px solid #1e3452;
+  border-radius: 4px;
+  color: #b9cbe0;
+}
+.is-console .ss-cycle-tip { color: #6f86a3; }
+.is-console .ss-section { margin: 10px 12px 0; }
+.is-console .ss-tablewrap { background: #0c192b; border-color: #1e3452; }
+.is-console .ss-table tbody th.ss-shift-name { background: #101f34; border-color: #1e3452; }
+.is-console .ss-cell { min-height: 52px; }
+.is-console .ss-cell:hover { transform: none; filter: brightness(1.16); }
+.is-console .ss-lower { display: block; margin: 12px; }
+.is-console .ss-statwrap { min-height: 0; }
+
+@media (max-width: 1500px) {
+  .is-console.sy-page > .sy-toolbar { align-items: flex-start; }
+  .is-console .sy-toolbar .sy-actions { margin-left: 0; }
+  .is-console .sy-subbar-path { max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .is-console .ss-cycle-tip { margin-left: 0; }
+}
+

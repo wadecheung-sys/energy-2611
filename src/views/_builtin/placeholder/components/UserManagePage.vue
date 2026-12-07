@@ -58,10 +58,8 @@ const filtered = computed<SysUser[]>(() => {
 const totalPages = computed(() => Math.max(1, Math.ceil(filtered.value.length / pageSize)));
 const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize, page.value * pageSize));
 const stats = computed(() => ({
-  total: users.value.length,
-  on: users.value.filter(u => u.status === '在用').length,
-  off: users.value.filter(u => u.status === '停用').length,
-  admin: users.value.filter(u => u.role === '集团管理员').length
+  on: filtered.value.filter(u => u.status === '在用').length,
+  off: filtered.value.filter(u => u.status === '停用').length
 }));
 
 function changePage(delta: number) {
@@ -157,9 +155,9 @@ function exportCsv() {
 </script>
 
 <template>
-  <div class="sy-page">
+  <div class="sy-page is-console">
     <div class="sy-toolbar is-config">
-      <span class="sy-label">账号 / 姓名</span>
+      <span class="sy-label">用户检索</span>
       <input v-model="keyword" class="sy-input" type="text" placeholder="账号、姓名、手机或所属组织" />
       <span class="sy-label">角色</span>
       <select v-model="roleFilter" class="sy-select" data-field="role">
@@ -174,17 +172,16 @@ function exportCsv() {
       </select>
       <div class="sy-actions">
         <button type="button" class="sy-btn" @click="resetFilter">重置</button>
-        <button type="button" class="sy-btn" @click="exportCsv">导出用户</button>
+        <button type="button" class="sy-btn" @click="exportCsv">导出</button>
         <button type="button" class="sy-btn is-primary" @click="openAdd">新增用户</button>
       </div>
-      <span class="sy-current">{{ title }} · 账号、角色与所属组织维护</span>
     </div>
 
     <div class="sy-body">
       <div class="sy-main">
         <div class="sy-subbar">
-          <span class="sy-subbar-title">账号列表</span>
-          <span class="sy-subbar-path">共 {{ filtered.length }} 个账号 · 按所属组织授予角色</span>
+          <span class="sy-subbar-title">用户列表</span>
+          <span class="sy-subbar-path">共 {{ filtered.length }} 个账号 · 在用 {{ stats.on }} · 停用 {{ stats.off }}</span>
           <div class="sy-actions"><span v-if="toast" class="sy-toast">{{ toast }}</span></div>
         </div>
 
@@ -235,15 +232,6 @@ function exportCsv() {
           <button type="button" class="sy-btn" @click="changePage(1)">下一页</button>
         </div>
       </div>
-    </div>
-
-    <div class="sy-mini">
-      <span>账号总数 <b>{{ stats.total }}</b></span>
-      <span>在用 <b>{{ stats.on }}</b></span>
-      <span>停用 <b>{{ stats.off }}</b></span>
-      <span>集团管理员 <b>{{ stats.admin }}</b></span>
-      <span>角色 <b>{{ USER_ROLES.length }}</b> 类</span>
-      <span class="is-right">所属组织取自组织架构 · {{ SYS_LEVEL_NAMES.join(' / ') }}</span>
     </div>
 
     <div v-if="dialogMode" class="sy-modal" @click.self="closeDialog">

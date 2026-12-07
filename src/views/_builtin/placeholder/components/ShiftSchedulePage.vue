@@ -42,7 +42,6 @@ const stats = computed(() => shiftStats());
 const today = computed(() => todayCell());
 const changes = computed(() => changedCellCount());
 const totalShifts = computed(() => cells.value.length * 2);
-const avgShifts = computed(() => (totalShifts.value / SHIFT_TEAMS.length).toFixed(1));
 const endDate = computed(() => (cells.value.length ? cells.value[cells.value.length - 1].date : start.value));
 const tableMinWidth = computed(() => 132 + cells.value.length * 96);
 
@@ -138,7 +137,7 @@ function saveChange() {
 </script>
 
 <template>
-  <div class="sy-page ss-page">
+  <div class="sy-page is-console ss-page">
     <div class="sy-toolbar is-config">
       <span class="sy-label">排班单位</span>
       <select v-model="orgId" class="sy-select" data-field="orgId">
@@ -153,21 +152,18 @@ function saveChange() {
       <div class="sy-actions">
         <button class="sy-btn is-primary" @click="doGenerate">生成排班</button>
         <button class="sy-btn" @click="doReset">重置周期</button>
-        <button class="sy-btn" @click="doExport">导出排班</button>
+        <button class="sy-btn" @click="doExport">导出</button>
       </div>
-      <span class="sy-current">四班两倒 · 白班 08:00—20:00 · 夜班 20:00—08:00</span>
     </div>
 
     <div class="sy-info ss-info">
       <div class="sy-info-item"><span class="sy-info-label">排班单位</span><span class="sy-info-value is-blue">{{ orgName }}</span></div>
-      <div class="sy-info-item"><span class="sy-info-label">所属组织</span><span class="sy-info-value">{{ orgPath }}</span></div>
-      <div class="sy-info-item"><span class="sy-info-label">循环周期</span><span class="sy-info-value">{{ SHIFT_CYCLE.length }} 天</span></div>
-      <div class="sy-info-item"><span class="sy-info-label">排班区间</span><span class="sy-info-value">{{ scheduleStore.start }} — {{ endDate }}</span></div>
-      <div class="sy-info-item"><span class="sy-info-label">手工调整</span><span class="sy-info-value">{{ changes }} 处</span></div>
+      <div class="sy-info-item"><span class="sy-info-label">排班区间</span><span class="sy-info-value">{{ scheduleStore.start }} 至 {{ endDate }}</span></div>
       <div class="sy-info-item">
         <span class="sy-info-label">今日值班</span>
-        <span class="sy-info-value is-blue">{{ today ? `白班 ${today.day} 班 / 夜班 ${today.night} 班` : '不在当前区间' }}</span>
+        <span class="sy-info-value">{{ today ? `白班 ${today.day} 班 / 夜班 ${today.night} 班` : '不在当前区间' }}</span>
       </div>
+      <div class="sy-info-item"><span class="sy-info-label">手工调整</span><span class="sy-info-value">{{ changes }} 处</span></div>
     </div>
 
     <div class="ss-cycle">
@@ -227,30 +223,16 @@ function saveChange() {
     <div class="ss-lower">
       <div class="ss-block">
         <div class="sy-subbar">
-          <span class="sy-subbar-title">班组台账</span>
-          <span class="sy-subbar-path">{{ orgName }} · 共 4 个班组</span>
-        </div>
-        <div class="ss-team-grid">
-          <div v-for="t in SHIFT_TEAMS" :key="t.code" class="ss-team-card" :style="{ borderTopColor: t.color }">
-            <span class="ss-team-dot" :style="{ background: t.soft, color: t.color, borderColor: t.color }">{{ t.code }}</span>
-            <div class="ss-team-text">
-              <div class="ss-team-name">{{ t.fullName }}</div>
-              <div class="ss-team-sub">班长 {{ t.leader }} · 在册 {{ t.members }} 人</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="ss-block">
-        <div class="sy-subbar">
-          <span class="sy-subbar-title">班次统计</span>
-          <span class="sy-subbar-path">按当前排班区间实时汇总</span>
+          <span class="sy-subbar-title">班组与班次统计</span>
+          <span class="sy-subbar-path">{{ orgName }} · 当前排班区间共 {{ totalShifts }} 个班次</span>
         </div>
         <div class="sy-tablewrap ss-statwrap">
           <table class="sy-table">
             <thead>
               <tr>
                 <th>班组</th>
+                <th>班长</th>
+                <th class="is-num">在册人数</th>
                 <th class="is-num">白班次数</th>
                 <th class="is-num">夜班次数</th>
                 <th class="is-num">合计班次</th>
@@ -261,6 +243,8 @@ function saveChange() {
             <tbody>
               <tr v-for="t in stats" :key="t.code">
                 <td><span class="ss-stat-dot" :style="{ background: t.color }"></span>{{ t.name }}</td>
+                <td>{{ teamOf(t.code).leader }}</td>
+                <td class="is-num">{{ teamOf(t.code).members }}</td>
                 <td class="is-num">{{ t.dayCount }}</td>
                 <td class="is-num">{{ t.nightCount }}</td>
                 <td class="is-num"><b>{{ t.totalCount }}</b></td>
@@ -271,15 +255,6 @@ function saveChange() {
           </table>
         </div>
       </div>
-    </div>
-
-    <div class="sy-mini ss-mini">
-      <span>周期天数 <b>{{ scheduleStore.days }}</b></span>
-      <span>每日班次 <b>2</b></span>
-      <span>总班次 <b>{{ totalShifts }}</b></span>
-      <span>各班平均 <b>{{ avgShifts }}</b></span>
-      <span>手工调整 <b>{{ changes }}</b> 处</span>
-      <span v-if="today" class="is-right">今日：白班 {{ today.day }} 班 · 夜班 {{ today.night }} 班</span>
     </div>
 
     <div v-if="dialog.open" class="sy-modal" @click.self="closeDialog">

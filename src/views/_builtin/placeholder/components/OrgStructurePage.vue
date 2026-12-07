@@ -6,7 +6,6 @@ import {
   orgById,
   orgChildrenOf,
   orgPathOf,
-  orgLevelCounts,
   nextLevelOf,
   addOrg,
   updateOrg,
@@ -69,7 +68,6 @@ const current = computed(() => orgById(selected.value) || orgStore.list[0]);
 const currentLevelName = computed(() => SYS_LEVEL_NAMES[current.value.level - 1]);
 const nextLevel = computed(() => nextLevelOf(selected.value));
 const nextLevelName = computed(() => (nextLevel.value ? SYS_LEVEL_NAMES[nextLevel.value - 1] : '班组为末级'));
-const counts = computed(() => orgLevelCounts());
 
 /** 关键字搜索时列出全树匹配项；否则列出当前节点的直接下级 */
 const rows = computed<SysOrg[]>(() => {
@@ -185,22 +183,20 @@ function exportCsv() {
 </script>
 
 <template>
-  <div class="sy-page">
+  <div class="sy-page is-console">
     <div class="sy-toolbar is-config">
-      <span class="sy-label">组织名称</span>
-      <input v-model="keyword" class="sy-input" type="text" placeholder="编码 / 名称 / 负责人" />
+      <span class="sy-label">组织检索</span>
+      <input v-model="keyword" class="sy-input" type="text" placeholder="编码、名称或负责人" />
       <div class="sy-actions">
         <button type="button" class="sy-btn" @click="expandAll">展开全部</button>
-        <button type="button" class="sy-btn" @click="collapseAll">收起</button>
-        <button type="button" class="sy-btn" @click="exportCsv">导出组织</button>
-        <button type="button" class="sy-btn is-primary" :disabled="!nextLevel" @click="openAdd">新增下级</button>
+        <button type="button" class="sy-btn" @click="collapseAll">收起全部</button>
+        <button type="button" class="sy-btn" @click="exportCsv">导出</button>
       </div>
-      <span class="sy-current">{{ title }} · {{ SYS_LEVEL_NAMES.join(' / ') }} 四级维护</span>
     </div>
 
     <div class="sy-body">
       <aside class="sy-tree">
-        <div class="sy-tree-head">组织架构 · 四级树（{{ orgStore.list.length }} 个节点）</div>
+        <div class="sy-tree-head"><span>组织列表</span><span>{{ orgStore.list.length }} 个节点</span></div>
         <ul class="sy-tree-list">
           <li
             v-for="line in treeLines"
@@ -225,17 +221,15 @@ function exportCsv() {
           <div class="sy-info-item"><span class="sy-info-label">当前组织</span><strong class="sy-info-value is-blue">{{ current.name }}</strong></div>
           <div class="sy-info-item"><span class="sy-info-label">组织编码</span><span class="sy-info-value sy-mono">{{ current.code }}</span></div>
           <div class="sy-info-item"><span class="sy-info-label">层级</span><span class="sy-info-value">{{ currentLevelName }}</span></div>
-          <div class="sy-info-item"><span class="sy-info-label">负责人</span><span class="sy-info-value">{{ current.leader }}</span></div>
-          <div class="sy-info-item"><span class="sy-info-label">状态</span><span class="sy-info-value">{{ current.status }}</span></div>
-          <div class="sy-info-item"><span class="sy-info-label">直接下级</span><span class="sy-info-value">{{ orgChildrenOf(selected).length }} 个</span></div>
+          <div class="sy-info-item"><span class="sy-info-label">状态</span><span class="sy-status" :class="{ 'is-off': current.status === '停用' }">{{ current.status }}</span></div>
         </div>
 
         <div class="sy-subbar">
           <span class="sy-subbar-title">{{ keyword ? '搜索结果' : '下级组织' }}</span>
           <span class="sy-subbar-path">{{ orgPathOf(selected) }}</span>
           <div class="sy-actions">
-            <button type="button" class="sy-btn" @click="openEdit(current)">编辑当前节点</button>
-            <button type="button" class="sy-btn is-primary" :disabled="!nextLevel" @click="openAdd">新增{{ nextLevelName }}</button>
+            <button type="button" class="sy-btn" @click="openEdit(current)">编辑当前组织</button>
+            <button type="button" class="sy-btn is-primary" :disabled="!nextLevel" @click="openAdd">新增下级（{{ nextLevelName }}）</button>
           </div>
         </div>
 
@@ -276,15 +270,6 @@ function exportCsv() {
           </table>
         </div>
       </div>
-    </div>
-
-    <div class="sy-mini">
-      <span>集团 <b>{{ counts[0] }}</b></span>
-      <span>分公司 <b>{{ counts[1] }}</b></span>
-      <span>单位 <b>{{ counts[2] }}</b></span>
-      <span>班组 <b>{{ counts[3] }}</b></span>
-      <span>共 <b>{{ orgStore.list.length }}</b> 个节点 · 当前列表 <b>{{ rows.length }}</b> 条</span>
-      <span class="is-right">{{ SYS_LEVEL_NAMES.join(' → ') }} · 班组为末级</span>
     </div>
 
     <div v-if="dialogMode" class="sy-modal" @click.self="closeDialog">

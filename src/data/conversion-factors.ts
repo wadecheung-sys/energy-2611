@@ -28,9 +28,21 @@ export interface ConversionFactor {
   order: number;
 }
 
+/** 电力是互算的内置基准，不作为可维护的恒等折算关系重复录入 */
+export const ELECTRICITY_BASELINE: ConversionFactor = {
+  id: 'base-electricity',
+  energy: '电力',
+  category: '电力',
+  unit: 'kWh',
+  x: 1,
+  y: 1,
+  status: '启用',
+  updated: '',
+  order: 0
+};
+
 /** 初始折算关系：X 用量 → Y 电力(kWh)，X / Y 均可在页面修改 */
 const INITIAL: ConversionFactor[] = [
-  { id: 'f01', energy: '电力', category: '电力', unit: 'kWh', x: 1, y: 1, status: '启用', updated: '2026-12-01 09:12', order: 1 },
   { id: 'f02', energy: '汽油', category: '油品', unit: 'L', x: 10, y: 95, status: '启用', updated: '2026-12-01 09:15', order: 2 },
   { id: 'f03', energy: '柴油', category: '油品', unit: 'L', x: 10, y: 99, status: '启用', updated: '2026-12-01 09:18', order: 3 },
   { id: 'f04', energy: '燃料油', category: '油品', unit: 'kg', x: 10, y: 116, status: '启用', updated: '2026-12-01 09:21', order: 4 },
@@ -42,8 +54,7 @@ const INITIAL: ConversionFactor[] = [
   { id: 'f10', energy: '焦炭', category: '燃煤', unit: 'kg', x: 100, y: 814, status: '启用', updated: '2026-12-02 14:35', order: 10 },
   { id: 'f11', energy: '外购蒸汽', category: '热力', unit: 't', x: 1, y: 767, status: '启用', updated: '2026-12-03 08:44', order: 11 },
   { id: 'f12', energy: '新水', category: '水', unit: 't', x: 10, y: 7, status: '启用', updated: '2026-12-03 08:48', order: 12 },
-  { id: 'f13', energy: '压缩空气', category: '耗能工质', unit: 'm³', x: 100, y: 11, status: '启用', updated: '2026-12-03 08:51', order: 13 },
-  { id: 'f14', energy: '外购绿电', category: '绿电', unit: 'kWh', x: 1, y: 1, status: '启用', updated: '2026-12-03 09:02', order: 14 }
+  { id: 'f13', energy: '压缩空气', category: '耗能工质', unit: 'm³', x: 100, y: 11, status: '启用', updated: '2026-12-03 08:51', order: 13 }
 ];
 
 export const factorStore = reactive<{ list: ConversionFactor[]; seq: number }>({

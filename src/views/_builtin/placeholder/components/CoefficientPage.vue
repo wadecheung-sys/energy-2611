@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import {
   CONVERT_CATEGORIES,
+  ELECTRICITY_BASELINE,
   factorStore,
   unitKwh,
   toKwh,
@@ -39,14 +40,36 @@ const form = reactive({
   status: '启用' as '启用' | '停用'
 });
 
-/* 互算：能源 A 用量 → 等效电量 kWh → 能源 B 用量 */
+/* 互算：能源 A 用量 → 等效电量 kWh → 能源 B 用量；停用系数不参与计算 */
+const converterOptions = computed<ConversionFactor[]>(() => [
+  ELECTRICITY_BASELINE,
+  ...factorStore.list.filter(f => f.status === '启用')
+]);
 const aId = ref('f02');
 const bId = ref('f06');
 const aAmount = ref(10);
-const aFactor = computed(() => factorStore.list.find(f => f.id === aId.value) || factorStore.list[0]);
-const bFactor = computed(() => factorStore.list.find(f => f.id === bId.value) || factorStore.list[0]);
-const kwhA = computed(() => (aFactor.value ? toKwh(aFactor.value, Number(aAmount.value) || 0) : 0));
-const amountB = computed(() => (bFactor.value ? fromKwh(bFactor.value, kwhA.value) : 0));
+const validAmount = computed(() => {
+  const value = Number(aAmount.value);
+  return Number.isFinite(value) && value >= 0 ? value : 0;
+});
+const aFactor = computed(() => converterOptions.value.find(f => f.id === aId.value) || ELECTRICITY_BASELINE);
+const bFactor = computed(() => converterOptions.value.find(f => f.id === bId.value) || ELECTRICITY_BASELINE);
+const kwhA = computed(() => toKwh(aFactor.value, validAmount.value));
+const amountB = computed(() => fromKwh(bFactor.value, kwhA.value));
+
+watch(converterOptions, options => {
+  if (!options.some(f => f.id === aId.value)) aId.value = ELECTRICITY_BASELINE.id;
+  if (!options.some(f => f.id === bId.value)) bId.value = ELECTRICITY_BASELINE.id;
+});
+
+function normalizeAmount(e?: Event) {
+  const input = e?.target as HTMLInputElement | undefined;
+  const value = Number(input ? input.value : aAmount.value);
+  if (!Number.isFinite(value) || value < 0) {
+    aAmount.value = 0;
+    if (input) input.value = '0';
+  }
+}
 
 const rows = computed<ConversionFactor[]>(() => {
   const kw = keyword.value.trim().toLowerCase();
@@ -62,11 +85,14 @@ const stats = computed(() => ({
 }));
 
 function onCell(f: ConversionFactor, key: 'x' | 'y', e: Event) {
-  const v = Number((e.target as HTMLInputElement).value);
-  if (!Number.isFinite(v)) return;
-  if (key === 'x' && v <= 0) return;
-  if (key === 'y' && v < 0) return;
-  updateFactor(f.id, { [key]: v });
+  const input = e.target as HTMLInputElement;
+  const value = Number(input.value);
+  if (!Number.isFinite(value) || value <= 0) {
+    input.value = String(f[key]);
+    flash('X 用量与 Y 电量均须为大于 0 的有效数值');
+    return;
+  }
+  updateFactor(f.id, { [key]: value });
 }
 function flash(msg: string) {
   toast.value = msg;
@@ -100,26 +126,36 @@ function closeDialog() {
 }
 function save() {
   error.value = '';
-  if (!form.energy.trim() || !form.unit.trim()) {
+  const energy = form.energy.trim();
+  const unit = form.unit.trim();
+  if (!energy || !unit) {
     error.value = '请填写能源名称与计量单位';
+    return;
+  }
+  if (unit.toLowerCase() === 'kwh') {
+    error.value = 'kWh 已是电量单位，无需再配置为电力的折算系数';
     return;
   }
   if (!(Number(form.x) > 0)) {
     error.value = 'X 用量须大于 0';
     return;
   }
-  if (!(Number(form.y) >= 0)) {
-    error.value = 'Y 电量不能为负数';
+  if (!(Number(form.y) > 0)) {
+    error.value = 'Y 电量须大于 0';
     return;
   }
-  if (factorStore.list.some(f => f.energy === form.energy.trim() && f.id !== editId.value)) {
-    error.value = '该能源品种已存在';
+  if (factorStore.list.some(f =>
+    f.id !== editId.value &&
+    f.energy.trim().toLowerCase() === energy.toLowerCase() &&
+    f.unit.trim().toLowerCase() === unit.toLowerCase()
+  )) {
+    error.value = '相同能源与计量单位的折算关系已存在';
     return;
   }
   const payload = {
-    energy: form.energy.trim(),
+    energy,
     category: form.category,
-    unit: form.unit.trim(),
+    unit,
     x: Number(form.x),
     y: Number(form.y),
     status: form.status
@@ -135,8 +171,8 @@ function save() {
 }
 function del(f: ConversionFactor) {
   removeFactor(f.id);
-  if (aId.value === f.id) aId.value = factorStore.list[0]?.id || '';
-  if (bId.value === f.id) bId.value = factorStore.list[0]?.id || '';
+  if (aId.value === f.id) aId.value = ELECTRICITY_BASELINE.id;
+  if (bId.value === f.id) bId.value = ELECTRICITY_BASELINE.id;
   flash(`已删除：${f.energy}`);
 }
 function exportCsv() {
@@ -155,34 +191,33 @@ function exportCsv() {
 </script>
 
 <template>
-  <div class="sy-page">
+  <div class="sy-page is-console">
     <div class="sy-toolbar is-config">
-      <span class="sy-label">能源名称</span>
-      <input v-model="keyword" class="sy-input" type="text" placeholder="能源品种 / 计量单位" />
+      <span class="sy-label">能源检索</span>
+      <input v-model="keyword" class="sy-input" type="text" placeholder="能源品种或计量单位" />
       <span class="sy-label">介质分类</span>
       <select v-model="categoryFilter" class="sy-select" data-field="category">
         <option v-for="c in CONVERT_CATEGORIES" :key="c" :value="c">{{ c }}</option>
       </select>
       <div class="sy-actions">
-        <button type="button" class="sy-btn" @click="exportCsv">导出系数</button>
+        <button type="button" class="sy-btn" @click="exportCsv">导出</button>
         <button type="button" class="sy-btn is-primary" @click="openAdd">新增折算</button>
       </div>
-      <span class="sy-current">{{ title }} · 统一以电能 kWh 为折算基准</span>
     </div>
 
     <div class="sy-convert">
       <span class="sy-convert-title">能源互算</span>
       <select v-model="aId" class="sy-select" data-field="aId">
-        <option v-for="f in factorStore.list" :key="f.id" :value="f.id">{{ f.energy }}（{{ f.unit }}）</option>
+        <option v-for="f in converterOptions" :key="f.id" :value="f.id">{{ f.energy }}（{{ f.unit }}）</option>
       </select>
-      <input v-model.number="aAmount" class="sy-input" type="number" min="0" data-field="aAmount" />
+      <input v-model.number="aAmount" class="sy-input" type="number" min="0" step="any" data-field="aAmount" @change="normalizeAmount" />
       <span class="sy-hint">{{ aFactor?.unit || '' }}</span>
       <span class="sy-convert-arrow">⇒</span>
       <span class="sy-label">等效电量</span>
       <span class="sy-convert-result" data-role="kwh">{{ fmtNum(kwhA) }}<i>kWh</i></span>
       <span class="sy-convert-arrow">⇒</span>
       <select v-model="bId" class="sy-select" data-field="bId">
-        <option v-for="f in factorStore.list" :key="f.id" :value="f.id">{{ f.energy }}（{{ f.unit }}）</option>
+        <option v-for="f in converterOptions" :key="f.id" :value="f.id">{{ f.energy }}（{{ f.unit }}）</option>
       </select>
       <span class="sy-convert-result" data-role="amountB">{{ fmtNum(amountB) }}<i>{{ bFactor?.unit || '' }}</i></span>
       <span v-if="toast" class="sy-toast">{{ toast }}</span>
@@ -192,7 +227,8 @@ function exportCsv() {
       <div class="sy-main">
         <div class="sy-subbar">
           <span class="sy-subbar-title">折算关系</span>
-          <span class="sy-subbar-path">X 用量 → Y 电力（kWh） · 单位折算电量 = Y ÷ X</span>
+          <span class="sy-subbar-path">共 {{ stats.total }} 条 · 启用 {{ stats.enabled }} · 停用 {{ stats.disabled }} · 当前显示 {{ rows.length }} 条</span>
+          <span class="sy-subbar-note">单位折算电量 = Y ÷ X</span>
         </div>
 
         <div class="sy-tablewrap">
@@ -203,9 +239,7 @@ function exportCsv() {
                 <th>能源名称</th>
                 <th>介质分类</th>
                 <th>计量单位</th>
-                <th class="is-num">X 用量</th>
                 <th>折算关系</th>
-                <th class="is-num">Y 电量 (kWh)</th>
                 <th class="is-num">单位折算电量 (kWh/单位)</th>
                 <th>状态</th>
                 <th>更新时间</th>
@@ -218,14 +252,14 @@ function exportCsv() {
                 <td class="sy-name">{{ f.energy }}</td>
                 <td><span class="sy-tag">{{ f.category }}</span></td>
                 <td>{{ f.unit }}</td>
-                <td class="is-num">
-                  <input class="sy-cell-input is-x" type="number" min="0" step="any" data-k="x" :value="f.x" @change="onCell(f, 'x', $event)" />
-                </td>
                 <td>
-                  <span class="sy-relation"><b>{{ f.x }}</b> {{ f.energy }}（{{ f.unit }}） ⇒ <em>{{ f.y }}</em> 电力（kWh）</span>
-                </td>
-                <td class="is-num">
-                  <input class="sy-cell-input is-y" type="number" min="0" step="any" data-k="y" :value="f.y" @change="onCell(f, 'y', $event)" />
+                  <div class="sy-relation">
+                    <input class="sy-cell-input is-x" type="number" min="0.0001" step="any" data-k="x" :value="f.x" @change="onCell(f, 'x', $event)" />
+                    <span>{{ f.energy }}（{{ f.unit }}）</span>
+                    <b>⇒</b>
+                    <input class="sy-cell-input is-y" type="number" min="0.0001" step="any" data-k="y" :value="f.y" @change="onCell(f, 'y', $event)" />
+                    <span>电力（kWh）</span>
+                  </div>
                 </td>
                 <td class="is-num">{{ fmtNum(unitKwh(f), 4) }}</td>
                 <td><span class="sy-status" :class="{ 'is-off': f.status === '停用' }">{{ f.status }}</span></td>
@@ -236,19 +270,11 @@ function exportCsv() {
                   <button type="button" class="sy-link is-danger" @click="del(f)">删除</button>
                 </td>
               </tr>
-              <tr v-if="rows.length === 0"><td colspan="11" class="sy-empty">没有符合条件的折算关系</td></tr>
+              <tr v-if="rows.length === 0"><td colspan="9" class="sy-empty">没有符合条件的折算关系</td></tr>
             </tbody>
           </table>
         </div>
       </div>
-    </div>
-
-    <div class="sy-mini">
-      <span>折算关系 <b>{{ stats.total }}</b> 条</span>
-      <span>启用 <b>{{ stats.enabled }}</b></span>
-      <span>停用 <b>{{ stats.disabled }}</b></span>
-      <span>当前列表 <b>{{ rows.length }}</b> 条</span>
-      <span class="is-right">X、Y 由录入维护 · 统一基准 电能 kWh</span>
     </div>
 
     <div v-if="dialogMode" class="sy-modal" @click.self="closeDialog">
@@ -286,7 +312,7 @@ function exportCsv() {
             </div>
             <div class="sy-form-item">
               <span class="sy-form-label">Y 电量 (kWh)<i>*</i></span>
-              <input v-model.number="form.y" class="sy-form-input" type="number" min="0" step="any" data-field="y" />
+              <input v-model.number="form.y" class="sy-form-input" type="number" min="0.0001" step="any" data-field="y" />
             </div>
             <div class="sy-form-item is-full">
               <span class="sy-form-readonly">{{ form.x || 0 }} {{ form.energy || '能源' }}（{{ form.unit || '单位' }}） ⇒ {{ form.y || 0 }} 电力（kWh）</span>

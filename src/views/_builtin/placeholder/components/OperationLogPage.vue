@@ -38,9 +38,8 @@ const filtered = computed<OpLog[]>(() => {
 const totalPages = computed(() => Math.max(1, Math.ceil(filtered.value.length / pageSize)));
 const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize, page.value * pageSize));
 const stats = computed(() => ({
-  total: logStore.list.length,
-  success: logStore.list.filter(l => l.result === '成功').length,
-  failed: logStore.list.filter(l => l.result === '失败').length
+  success: filtered.value.filter(l => l.result === '成功').length,
+  failed: filtered.value.filter(l => l.result === '失败').length
 }));
 
 function changePage(delta: number) {
@@ -75,7 +74,7 @@ function exportCsv() {
 </script>
 
 <template>
-  <div class="sy-page">
+  <div class="sy-page is-console">
     <div class="sy-toolbar is-config">
       <span class="sy-label">操作日期</span>
       <input v-model="dateFrom" class="sy-select" type="date" data-field="dateFrom" />
@@ -99,17 +98,17 @@ function exportCsv() {
       </select>
       <input v-model="keyword" class="sy-input" type="text" placeholder="操作人 / 内容 / IP" />
       <div class="sy-actions">
-        <button type="button" class="sy-btn" @click="applyFilter">查询</button>
+        <button type="button" class="sy-btn is-primary" @click="applyFilter">查询</button>
         <button type="button" class="sy-btn" @click="resetFilter">重置</button>
-        <button type="button" class="sy-btn is-primary" @click="exportCsv">导出日志</button>
+        <button type="button" class="sy-btn" @click="exportCsv">导出</button>
       </div>
     </div>
 
     <div class="sy-body">
       <div class="sy-main">
         <div class="sy-subbar">
-          <span class="sy-subbar-title">操作记录</span>
-          <span class="sy-subbar-path">共 {{ filtered.length }} 条 · 第 {{ page }} / {{ totalPages }} 页</span>
+          <span class="sy-subbar-title">日志列表</span>
+          <span class="sy-subbar-path">筛选结果 {{ filtered.length }} 条 · 成功 {{ stats.success }} · 失败 {{ stats.failed }}</span>
           <div class="sy-actions"><span v-if="toast" class="sy-toast">{{ toast }}</span></div>
         </div>
 
@@ -155,14 +154,6 @@ function exportCsv() {
           <button type="button" class="sy-btn" @click="changePage(1)">下一页</button>
         </div>
       </div>
-    </div>
-
-    <div class="sy-mini">
-      <span>日志总数 <b>{{ stats.total }}</b></span>
-      <span>成功 <b>{{ stats.success }}</b></span>
-      <span>失败 <b>{{ stats.failed }}</b></span>
-      <span>覆盖 <b>{{ LOG_MODULES.length }}</b> 个模块 · <b>{{ LOG_ACTIONS.length }}</b> 类操作</span>
-      <span class="is-right">按操作时间倒序留痕</span>
     </div>
 
     <div v-if="detailLog" class="sy-modal" @click.self="detailLog = null">

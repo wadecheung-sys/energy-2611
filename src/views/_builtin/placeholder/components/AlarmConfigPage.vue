@@ -32,6 +32,7 @@ const props = defineProps<{
 const typeFilter = ref<'全部' | AlarmType>('全部');
 const orgFilter = ref('all');
 const editing = ref(false);
+const adding = ref(false);
 const toast = ref('');
 
 const newType = ref<AlarmType>('能源单耗');
@@ -49,9 +50,6 @@ function showToast(text: string) {
   toast.value = text;
   window.setTimeout(() => (toast.value = ''), 1800);
 }
-function pickType(t: string) {
-  typeFilter.value = t as '全部' | AlarmType;
-}
 function onNewType(e: Event) {
   const v = (e.target as HTMLSelectElement).value as AlarmType;
   newType.value = v;
@@ -66,6 +64,7 @@ function submitRule() {
   if (!Number.isFinite(v) || v <= 0) { showToast('请输入大于 0 的阈值'); return; }
   const rule = addRule({ orgId: newOrg.value, type: newType.value, medium: newMedium.value, threshold: v, level: newLevel.value });
   showToast(`已新增 ${rule.id} · ${rule.type} 阈值`);
+  adding.value = false;
 }
 function doReset() {
   resetRules();
@@ -108,78 +107,61 @@ const stats = computed(() => {
     avgTotal: avg(total)
   };
 });
-
-const kpis = computed(() => [
-  { label: '阈值规则', value: stats.value.count },
-  { label: '已启用', value: stats.value.enabled },
-  { label: '能源单耗规则', value: stats.value.unit },
-  { label: '能耗总耗规则', value: stats.value.total }
-]);
 </script>
 
 <template>
-  <div class="sy-page ac-page" :data-page-title="title">
-    <div class="sy-toolbar">
+  <div class="sy-page is-console ac-page" :data-page-title="title">
+    <div class="sy-toolbar is-config">
+      <span class="sy-label">报警类型</span>
+      <select v-model="typeFilter" class="sy-select" data-field="type">
+        <option value="全部">全部类型</option>
+        <option v-for="t in ALARM_TYPES" :key="t" :value="t">{{ t }}</option>
+      </select>
       <span class="sy-label">适用范围</span>
-      <select v-model="orgFilter" class="sy-select" style="min-width:190px">
+      <select v-model="orgFilter" class="sy-select ac-org-filter">
         <option v-for="o in orgOptions" :key="o.id" :value="o.id">{{ o.label }}</option>
       </select>
       <div class="sy-actions">
         <button type="button" class="sy-btn" :class="{ 'is-on': editing }" @click="editing = !editing">{{ editing ? '完成编辑' : '编辑阈值' }}</button>
         <button type="button" class="sy-btn" @click="doReset">恢复默认</button>
-        <button type="button" class="sy-btn is-primary" @click="exportCsv">导出配置</button>
+        <button type="button" class="sy-btn" @click="exportCsv">导出</button>
+        <button type="button" class="sy-btn is-primary" @click="adding = !adding">{{ adding ? '收起新增' : '新增规则' }}</button>
       </div>
-      <span class="sy-current">{{ title }} · {{ stats.enabled }} 条规则生效</span>
-      <span v-if="toast" class="ac-toast">{{ toast }}</span>
     </div>
 
-    <div class="sy-tabs">
-      <button
-        v-for="t in ['全部', ...ALARM_TYPES]"
-        :key="t"
-        type="button"
-        class="sy-tab"
-        :class="{ 'is-active': typeFilter === t }"
-        @click="pickType(t)"
-      >{{ t }}</button>
-      <span class="sy-scope">报警类型 {{ ALARM_TYPES.length }} 类 · 当前筛选 {{ stats.count }} 条规则</span>
-    </div>
-
-    <div class="sy-kpis">
-      <div v-for="(k, i) in kpis" :key="k.label" class="sy-kpi" :class="{ 'is-ok': i === 1 }">
-        <span class="sy-kpi-label">{{ k.label }}</span>
-        <strong class="sy-kpi-value">{{ k.value }}<i>条</i></strong>
+    <div v-if="adding" class="sy-panel ac-add">
+      <div class="sy-panel-title">新增报警阈值</div>
+      <div class="sy-panel-row">
+        <span class="sy-label">报警类型</span>
+        <select class="sy-select" :value="newType" @change="onNewType">
+          <option v-for="t in ALARM_TYPES" :key="t" :value="t">{{ t }}</option>
+        </select>
+        <span class="sy-label">适用范围</span>
+        <select v-model="newOrg" class="sy-select ac-org-select">
+          <option v-for="o in RULE_ORG_OPTIONS" :key="o.id" :value="o.id">{{ o.label }}</option>
+        </select>
+        <span class="sy-label">介质</span>
+        <select v-model="newMedium" class="sy-select">
+          <option v-for="m in ALARM_MEDIA" :key="m.key" :value="m.key">{{ m.label }}</option>
+        </select>
+        <span class="sy-label">报警级别</span>
+        <select v-model="newLevel" class="sy-select">
+          <option v-for="l in ALARM_LEVELS" :key="l" :value="l">{{ l }}</option>
+        </select>
+        <span class="sy-label">阈值</span>
+        <input v-model.number="newThreshold" class="sy-input" type="number" min="0" step="0.001" />
+        <span class="sy-hint">{{ newType === '能源单耗' ? MEDIUM_BY_KEY[newMedium]?.unit + '/吨' : MEDIUM_BY_KEY[newMedium]?.unit }}</span>
+        <button type="button" class="sy-btn is-primary" @click="submitRule">保存规则</button>
       </div>
     </div>
 
     <div class="sy-body">
       <div class="sy-main">
-        <div class="sy-panel ac-add">
-          <div class="sy-panel-title">新增报警阈值</div>
-          <div class="sy-panel-row">
-            <span class="sy-label">报警类型</span>
-            <select class="sy-select" :value="newType" @change="onNewType">
-              <option v-for="t in ALARM_TYPES" :key="t" :value="t">{{ t }}</option>
-            </select>
-            <span class="sy-label">适用范围</span>
-            <select v-model="newOrg" class="sy-select" style="min-width:210px">
-              <option v-for="o in RULE_ORG_OPTIONS" :key="o.id" :value="o.id">{{ o.label }}</option>
-            </select>
-            <span class="sy-label">介质</span>
-            <select v-model="newMedium" class="sy-select" style="min-width:92px">
-              <option v-for="m in ALARM_MEDIA" :key="m.key" :value="m.key">{{ m.label }}</option>
-            </select>
-            <span class="sy-label">报警级别</span>
-            <select v-model="newLevel" class="sy-select" style="min-width:92px">
-              <option v-for="l in ALARM_LEVELS" :key="l" :value="l">{{ l }}</option>
-            </select>
-            <span class="sy-label">阈值</span>
-            <input v-model.number="newThreshold" class="sy-input" type="number" min="0" step="0.001" style="min-width:110px" />
-            <span class="sy-hint">{{ newType === '能源单耗' ? MEDIUM_BY_KEY[newMedium]?.unit + '/吨' : MEDIUM_BY_KEY[newMedium]?.unit }}</span>
-            <button type="button" class="sy-btn is-primary" @click="submitRule">新增规则</button>
-          </div>
+        <div class="sy-subbar">
+          <span class="sy-subbar-title">阈值规则</span>
+          <span class="sy-subbar-path">当前 {{ stats.count }} 条 · 启用 {{ stats.enabled }} · 停用 {{ stats.disabled }}</span>
+          <div class="sy-actions"><span v-if="toast" class="sy-toast">{{ toast }}</span></div>
         </div>
-
         <div class="sy-tablewrap">
           <table class="sy-table">
             <thead>
@@ -206,15 +188,7 @@ const kpis = computed(() => [
                 <td><span class="ac-type" :class="r.type === '能源单耗' ? 'is-unit' : 'is-total'">{{ r.type }}</span></td>
                 <td>{{ MEDIUM_BY_KEY[r.medium]?.label || '综合' }}</td>
                 <td class="is-num">
-                  <input
-                    v-if="editing"
-                    class="sy-cell-input"
-                    type="number"
-                    min="0"
-                    step="0.001"
-                    :value="r.threshold"
-                    @input="onThresholdInput(r.id, $event)"
-                  />
+                  <input v-if="editing" class="sy-cell-input" type="number" min="0" step="0.001" :value="r.threshold" @input="onThresholdInput(r.id, $event)" />
                   <span v-else class="ac-threshold">{{ fmtNum(r.threshold) }}</span>
                 </td>
                 <td>{{ r.unit }}</td>
@@ -223,24 +197,15 @@ const kpis = computed(() => [
                 <td>{{ r.updatedBy }}</td>
                 <td class="sy-mono">{{ r.updatedAt }}</td>
                 <td>
-                  <button type="button" class="sy-op" @click="toggleRule(r.id)">{{ r.enabled ? '停用' : '启用' }}</button>
-                  <button type="button" class="sy-op ac-del" @click="removeRule(r.id)">删除</button>
+                  <button type="button" class="sy-link" @click="toggleRule(r.id)">{{ r.enabled ? '停用' : '启用' }}</button>
+                  <button type="button" class="sy-link is-danger" @click="removeRule(r.id)">删除</button>
                 </td>
               </tr>
-              <tr v-if="!filtered.length"><td colspan="12" class="ac-empty">当前筛选条件下没有阈值规则</td></tr>
+              <tr v-if="!filtered.length"><td colspan="12" class="sy-empty">当前筛选条件下没有阈值规则</td></tr>
             </tbody>
           </table>
         </div>
       </div>
-    </div>
-
-    <div class="sy-statbar">
-      <span class="sy-stat-title">阈值配置汇总</span>
-      <span class="sy-stat-item">当前筛选 <b>{{ stats.count }}</b> 条</span>
-      <span class="sy-stat-item">启用 <b class="is-ok">{{ stats.enabled }}</b> 条 / 停用 <b class="is-warn">{{ stats.disabled }}</b> 条</span>
-      <span class="sy-stat-item">能源单耗平均阈值 <b>{{ fmtNum(stats.avgUnit) }}</b></span>
-      <span class="sy-stat-item">能耗总耗平均阈值 <b>{{ fmtNum(stats.avgTotal) }}</b></span>
-      <span class="sy-stat-total">{{ title }} · 共 {{ alarmStore.rules.length }} 条规则</span>
     </div>
   </div>
 </template>

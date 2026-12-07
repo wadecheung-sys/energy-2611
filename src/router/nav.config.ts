@@ -144,14 +144,14 @@ export const NAV_MODULES: NavModule[] = [
     key: 'system',
     title: '系统管理',
     localIcon: 'nav-system',
-    desc: '四级组织架构维护、用户与角色、班组排班、能源折算系数、操作留痕与报警阈值',
+    desc: '组织、用户、排班、能源折算与报警阈值配置，以及操作日志查询',
     children: [
       { key: 'org', title: '组织架构', desc: '维护集团 / 分公司 / 单位 / 班组四级组织，支持新增、编辑、启停用' },
       { key: 'user', title: '用户管理', desc: '账号、角色、所属组织与状态维护，支持重置密码' },
       { key: 'schedule', title: '班组排班', desc: '四班两倒排班管理与展示：四个班组、白夜两班、四天一循环，支持生成、换班与出勤统计' },
       { key: 'coefficient', title: '折算系数', desc: '以电能 kWh 为统一基准，维护 X 能源用量 → Y 电量的折算关系与互算' },
-      { key: 'logs', title: '操作日志', desc: '按日期、模块、操作类型与结果查询操作留痕，支持详情与导出' },
-      { key: 'alarm', title: '报警管理', desc: '按组织、报警类型与介质配置能源单耗 / 能耗总耗报警阈值' }
+      { key: 'alarm', title: '报警管理', desc: '按组织、报警类型与介质配置能源单耗 / 能耗总耗报警阈值' },
+      { key: 'logs', title: '操作日志', desc: '按日期、模块、操作类型与结果查询操作留痕，支持详情与导出' }
     ]
   }
 ];

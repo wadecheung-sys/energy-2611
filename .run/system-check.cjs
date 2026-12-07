@@ -114,7 +114,7 @@ async function main () {
       ...${common}
     };
   })()`)
-  const orgOK = org.title && org.treeItems >= 10 && org.rows >= 4 && org.info === 1 && org.mini === 1 &&
+  const orgOK = org.title && org.treeItems >= 10 && org.rows >= 4 && org.info === 1 && org.mini === 0 &&
     org.addBtn && org.editLink && org.delLink && org.levelTabsGone && org.fourLevel &&
     org.heads.includes('组织编码') && org.heads.includes('创建日期') &&
     !org.heads.includes('班组制式') && org.kpis === 0 && org.statbar === 0 &&
@@ -184,7 +184,7 @@ async function main () {
       ...${common}
     };
   })()`)
-  const userOK = user.title && user.rows === 12 && user.pager === 1 && user.mini === 1 &&
+  const userOK = user.title && user.rows === 12 && user.pager === 1 && user.mini === 0 &&
     user.noPermissionPanel && user.noScopeCol && user.addBtn && user.pwdLink &&
     ['账号','姓名','所属组织','角色','手机','邮箱','状态','创建日期'].every(h => user.heads.includes(h)) &&
     user.kpis === 0 && user.statbar === 0 &&
@@ -199,7 +199,7 @@ async function main () {
   await clickBtn('保存')
   await sleep(500)
   const userAddWorks = (await ev("document.querySelector('.sy-table tbody')?.innerText.includes('linput01')")) === true &&
-    (await ev("document.querySelector('.sy-mini')?.innerText.includes('25')")) === true
+    (await ev("document.querySelector('.sy-subbar')?.innerText.includes('共 25 个账号')")) === true
 
   // 3c) 重置密码 → toast 出现新密码 + 操作日志联动
   await clickLink('linput01', '重置密码')
@@ -217,13 +217,14 @@ async function main () {
   await sleep(300)
   await clickLink('linput01', '删除')
   await sleep(400)
-  const userDelWorks = (await ev("document.querySelector('.sy-mini')?.innerText.includes('24')")) === true
+  const userDelWorks = (await ev("document.querySelector('.sy-subbar')?.innerText.includes('共 24 个账号')")) === true
 
-  // 4) 折算系数：X/Y 自填、电能 kWh 统一基准、A→kWh→B 互算、旧口径清除
+  // 4) 折算系数：非电能源维护、电力内置基准、停用项不参与互算、输入校验
   await go('system/coefficient', '.sy-page')
   await shot('system-coefficient.png')
   const coeff = await ev(`(() => {
     const t = document.body.innerText;
+    const options = field => [...document.querySelectorAll('[data-field="' + field + '"] option')].map(e => e.textContent.trim());
     return {
       title: t.includes('折算系数'),
       heads: Array.from(document.querySelectorAll('.sy-table thead th')).map(e => e.textContent.trim()),
@@ -231,6 +232,8 @@ async function main () {
       xInputs: document.querySelectorAll('.sy-cell-input.is-x').length,
       yInputs: document.querySelectorAll('.sy-cell-input.is-y').length,
       relations: Array.from(document.querySelectorAll('.sy-relation')).map(e => e.textContent.trim()),
+      optionsA: options('aId'),
+      optionsB: options('bId'),
       kwhText: document.querySelector('[data-role="kwh"]')?.textContent || '',
       bText: document.querySelector('[data-role="amountB"]')?.textContent || '',
       convert: document.querySelectorAll('.sy-convert').length,
@@ -239,45 +242,69 @@ async function main () {
       ...${common}
     };
   })()`)
-  const coeffOK = coeff.title && coeff.rows === 14 && coeff.xInputs === 14 && coeff.yInputs === 14 &&
-    coeff.convert === 1 && coeff.mini === 1 &&
-    ['X 用量','Y 电量 (kWh)','单位折算电量 (kWh/单位)','折算关系'].every(h => coeff.heads.includes(h)) &&
+  const identityRows = coeff.relations.filter(r => /^(电力|外购绿电)（kWh）/.test(r))
+  const baselineWorks = coeff.optionsA.includes('电力（kWh）') && coeff.optionsB.includes('电力（kWh）')
+  const disabledExcluded = !coeff.optionsA.some(x => x.includes('煤油') || x.includes('焦炉煤气'))
+  const coeffOK = coeff.title && coeff.rows === 12 && coeff.xInputs === 12 && coeff.yInputs === 12 &&
+    coeff.convert === 1 && coeff.mini === 0 && identityRows.length === 0 && baselineWorks && disabledExcluded &&
+    ['单位折算电量 (kWh/单位)','折算关系'].every(h => coeff.heads.includes(h)) &&
     coeff.relations.some(r => r.includes('汽油') && r.includes('电力（kWh）')) &&
-    coeff.oldCoeff.length === 0 && coeff.kwhText.length > 0 && !/NaN|undefined/.test(coeff.kwhText) &&
+    coeff.oldCoeff.length === 0 && coeff.kwhText.replace(/\s/g, '') === '95kWh' &&
+    coeff.bText.replace(/\s/g, '') === '8.8m³' &&
     coeff.kpis === 0 && coeff.statbar === 0 &&
     !coeff.badNumber && coeff.explain.length === 0 && coeff.banned.length === 0
 
-  // 4b) 互算：改 A 用量 → 等效电量 kWh 变化；改 B 能源 → 折合用量变化
+  // 4b) 互算：改 A 用量 → 等效电量变化；改 B 能源 → 折合用量变化
   const kwhBefore = coeff.kwhText
   await setVal('[data-field="aAmount"]', '100')
   await sleep(400)
   const kwhAfter = await ev("document.querySelector('[data-role=\"kwh\"]')?.textContent || ''")
-  const kwhWorks = kwhBefore !== kwhAfter && !/NaN|undefined/.test(kwhAfter)
+  const kwhWorks = kwhAfter.replace(/\s/g, '') === '950kWh'
   const bBefore = coeff.bText
   await setVal('[data-field="bId"]', 'f11')
   await sleep(400)
   const bAfter = await ev("document.querySelector('[data-role=\"amountB\"]')?.textContent || ''")
-  const toBWorks = bBefore !== bAfter && !/NaN|undefined/.test(bAfter)
+  const toBWorks = bAfter.replace(/\s/g, '') === '1.24t'
 
-  // 4c) 修改表格 Y 电量 → 单位折算电量与互算结果联动（汽油行 = 第 2 个 y 输入）
-  await ev("(() => { const i=document.querySelectorAll('.sy-cell-input.is-y')[1]; if(i){ i.value='190'; i.dispatchEvent(new Event('change',{bubbles:true})); } return true; })()")
+  // 4c) 修改汽油行 Y 电量 → 单位折算电量与互算结果联动
+  await ev("(() => { const tr=[...document.querySelectorAll('.sy-table tbody tr')].find(e=>e.innerText.includes('汽油')); const i=tr && tr.querySelector('.sy-cell-input.is-y'); if(i){ i.value='190'; i.dispatchEvent(new Event('change',{bubbles:true})); } return Boolean(i); })()")
   await sleep(400)
-  const unitKwhAfter = await ev("(() => { const tr=[...document.querySelectorAll('.sy-table tbody tr')].find(e=>e.innerText.includes('汽油')); return tr ? tr.querySelectorAll('td')[7].textContent.trim() : ''; })()")
-  const yEditWorks = unitKwhAfter === '19' && (await ev("document.querySelector('[data-role=\"kwh\"]')?.textContent || ''")) !== kwhAfter
+  const unitKwhAfter = await ev("(() => { const tr=[...document.querySelectorAll('.sy-table tbody tr')].find(e=>e.innerText.includes('汽油')); return tr ? tr.querySelectorAll('td')[5].textContent.trim() : ''; })()")
+  const yEditWorks = unitKwhAfter === '19' &&
+    (await ev("document.querySelector('[data-role=\"kwh\"]')?.textContent.replace(/[\s,]/g, '') || ''")) === '1900kWh'
 
-  // 4d) 新增折算关系（X、Y 用户自填）→ 行数 +1 且关系文本正确
+  // 4d) 禁止 kWh→kWh 恒等折算、Y=0 与相同能源+单位的重复配置
   await clickBtn('新增折算')
   await sleep(300)
+  await setVal('[data-field="energy"]', '电力')
+  await setVal('[data-field="unit"]', 'kWh')
+  await clickBtn('保存')
+  await sleep(250)
+  const identityRejected = (await ev("document.querySelector('.sy-form-error')?.textContent.includes('无需再配置')")) === true
+  await setVal('[data-field="energy"]', '生物质燃料')
+  await setVal('[data-field="unit"]', 'kg')
+  await setVal('[data-field="x"]', '5')
+  await setVal('[data-field="y"]', '0')
+  await clickBtn('保存')
+  await sleep(250)
+  const zeroYRejected = (await ev("document.querySelector('.sy-form-error')?.textContent.includes('须大于 0')")) === true
+  await setVal('[data-field="y"]', '30')
+  await clickBtn('保存')
+  await sleep(500)
+  const coeffRowsAfterAdd = await ev("document.querySelectorAll('.sy-table tbody tr').length")
+  const relationText = await ev("(() => { const tr=[...document.querySelectorAll('.sy-table tbody tr')].find(e=>e.innerText.includes('生物质燃料')); const rel=tr ? tr.querySelector('.sy-relation') : null; return rel ? rel.textContent.trim()+' '+[...rel.querySelectorAll('input')].map(i=>i.value).join(',') : ''; })()")
+  const coeffAddWorks = coeffRowsAfterAdd === coeff.rows + 1 && relationText.includes('生物质燃料（kg）') && relationText.includes('电力（kWh）') && relationText.includes('5,30')
+
+  await clickBtn('新增折算')
+  await sleep(250)
   await setVal('[data-field="energy"]', '生物质燃料')
   await setVal('[data-field="unit"]', 'kg')
   await setVal('[data-field="x"]', '5')
   await setVal('[data-field="y"]', '30')
-  await sleep(200)
   await clickBtn('保存')
-  await sleep(500)
-  const coeffRowsAfterAdd = await ev("document.querySelectorAll('.sy-table tbody tr').length")
-  const relationText = await ev("(() => { const tr=[...document.querySelectorAll('.sy-table tbody tr')].find(e=>e.innerText.includes('生物质燃料')); return tr ? tr.querySelector('.sy-relation')?.textContent.trim() : ''; })()")
-  const coeffAddWorks = coeffRowsAfterAdd === coeff.rows + 1 && relationText.includes('5 生物质燃料（kg）') && relationText.includes('30 电力（kWh）')
+  await sleep(250)
+  const duplicateRejected = (await ev("document.querySelector('.sy-form-error')?.textContent.includes('已存在')")) === true
+  await clickBtn('取消')
 
   // 4e) 分类筛选联动 + 删除新增行
   await setVal('[data-field="category"]', '油品')
@@ -289,6 +316,19 @@ async function main () {
   await clickLink('生物质燃料', '删除')
   await sleep(400)
   const coeffDelWorks = (await ev("document.querySelectorAll('.sy-table tbody tr').length")) === coeff.rows
+
+  // 4f) 停用正在互算的系数后回到内置电力基准；负数用量归零
+  await clickLink('汽油', '停用')
+  await sleep(400)
+  const disabledId = await ev("document.querySelector('[data-field=\"aId\"]')?.value || ''")
+  const disabledKwh = await ev("document.querySelector('[data-role=\"kwh\"]')?.textContent.replace(/\s/g, '') || ''")
+  const disableStopsWorks = disabledId === 'base-electricity' && disabledKwh === '100kWh'
+  await clickLink('汽油', '启用')
+  await setVal('[data-field="aAmount"]', '-5')
+  await sleep(300)
+  const negativeAmount = await ev("document.querySelector('[data-field=\"aAmount\"]')?.value || ''")
+  const negativeKwh = await ev("document.querySelector('[data-role=\"kwh\"]')?.textContent.replace(/\s/g, '') || ''")
+  const negativeAmountWorks = negativeAmount === '0' && negativeKwh === '0kWh'
 
   // 5) 操作日志：查询筛选、详情弹窗、分页、无分析包装
   await go('system/logs', '.sy-page')
@@ -306,7 +346,7 @@ async function main () {
       ...${common}
     };
   })()`)
-  const logOK = log.title && log.rows === 14 && log.pager === 1 && log.mini === 1 && log.tabGone &&
+  const logOK = log.title && log.rows === 14 && log.pager === 1 && log.mini === 0 && log.tabGone &&
     log.resetPwdLog &&
     ['操作时间','操作人','操作模块','操作类型','IP 地址','结果'].every(h => log.heads.includes(h)) &&
     log.kpis === 0 && log.statbar === 0 &&
@@ -372,9 +412,9 @@ async function main () {
   const dayCycle = sched.dayCodes.join('') === 'ACDBACDB'
   const nightCycle = sched.nightCodes.join('') === 'BACDBACD'
   const scheduleOK = sched.title && sched.root && sched.rows === 2 && sched.ths.length === 9 &&
-    sched.cycleBlocks === 4 && sched.teams === 4 && sched.statRows === 4 && sched.mini === 1 &&
+    sched.cycleBlocks === 4 && sched.teams === 0 && sched.statRows === 4 && sched.mini === 0 &&
     sched.info === 1 && sched.todayCols === 1 && sched.english.length === 0 &&
-    ['白班次数','夜班次数','合计班次','休息天数','出勤率'].every(h => sched.statHeads.includes(h)) &&
+    ['班长','在册人数','白班次数','夜班次数','合计班次','休息天数','出勤率'].every(h => sched.statHeads.includes(h)) &&
     sched.kpis === 0 && sched.statbar === 0 &&
     !sched.badNumber && sched.explain.length === 0 && sched.banned.length === 0 &&
     dayCycle && nightCycle
@@ -411,7 +451,7 @@ async function main () {
   await sleep(300)
 
   // 6e) 导出排班
-  await clickBtn('导出排班')
+  await clickBtn('导出')
   await sleep(350)
   const exportWorks = (await ev("document.querySelector('.ss-toast')?.innerText.includes('排班表已导出')")) === true
 
@@ -440,14 +480,16 @@ async function main () {
   })()`)
   const alarmCfgOK = alarmCfg.title && alarmCfg.root && alarmCfg.heads.includes('阈值') &&
     alarmCfg.heads.includes('报警类型') && alarmCfg.heads.includes('适用范围') &&
-    alarmCfg.rows > 0 && alarmCfg.tabs === 3 && alarmCfg.addPanel &&
+    alarmCfg.rows > 0 && alarmCfg.tabs === 0 && !alarmCfg.addPanel &&
     alarmCfg.types.includes('能源单耗') && alarmCfg.types.includes('能耗总耗') &&
     !alarmCfg.badNumber && alarmCfg.explain.length === 0 && alarmCfg.banned.length === 0
 
   await clickBtn('编辑阈值')
   await sleep(300)
   const thresholdInputsWork = (await ev("document.querySelectorAll('.sy-cell-input').length")) > 0
-  await ev("(() => { const b=[...document.querySelectorAll('.ac-add .sy-btn')].find(e=>e.textContent.includes('新增规则')); if(b) b.click(); return true; })()")
+  await clickBtn('新增规则')
+  await sleep(250)
+  await ev("(() => { const b=[...document.querySelectorAll('.ac-add .sy-btn')].find(e=>e.textContent.includes('保存规则')); if(b) b.click(); return true; })()")
   await sleep(400)
   const addRuleWorks = (await ev("document.querySelectorAll('.sy-table tbody tr').length")) === alarmCfg.rows + 1
   await ev("(() => { const ins=[...document.querySelectorAll('.sy-cell-input')]; ins.forEach(i=>{ i.value='999.5'; i.dispatchEvent(new Event('input',{bubbles:true})); }); return ins.length; })()")
@@ -494,8 +536,11 @@ async function main () {
     org, orgOK, treeBefore, treeAfter, expandWorks, addDialog, rowsAfterAdd, orgAdded, orgAddWorks,
     orgEdited, orgOffWorks, rowsAfterDel, orgDelWorks, leafConstraint,
     user, userOK, userAddWorks, pwdResetWorks, roleRows, roleFilterWorks, userDelWorks,
-    coeff, coeffOK, kwhBefore, kwhAfter, kwhWorks, bBefore, bAfter, toBWorks, unitKwhAfter, yEditWorks,
-    coeffRowsAfterAdd, relationText, coeffAddWorks, oilRows, categoryFilterWorks, coeffDelWorks,
+    coeff, coeffOK, identityRows, baselineWorks, disabledExcluded,
+    kwhBefore, kwhAfter, kwhWorks, bBefore, bAfter, toBWorks, unitKwhAfter, yEditWorks,
+    identityRejected, zeroYRejected, coeffRowsAfterAdd, relationText, coeffAddWorks, duplicateRejected,
+    oilRows, categoryFilterWorks, coeffDelWorks, disabledId, disabledKwh, disableStopsWorks,
+    negativeAmount, negativeKwh, negativeAmountWorks,
     log, logOK, totalBefore, moduleRows, moduleFilterWorks, failRows, resultFilterWorks, dateRows, dateTotal, dateFilterWorks,
     detailWorks, pagerWorks,
     sched, scheduleOK, dayCycle, nightCycle, schedDialog, cellAfter, adjustedText, changeWorks,
@@ -509,7 +554,8 @@ async function main () {
   const ok = levelOK && newNamesOK && oldNamesGone && onlySix &&
     orgOK && expandWorks && orgAddWorks && orgEdited && orgOffWorks && orgDelWorks && leafConstraint &&
     userOK && userAddWorks && pwdResetWorks && roleFilterWorks && userDelWorks &&
-    coeffOK && kwhWorks && toBWorks && yEditWorks && coeffAddWorks && categoryFilterWorks && coeffDelWorks &&
+    coeffOK && kwhWorks && toBWorks && yEditWorks && identityRejected && zeroYRejected && coeffAddWorks &&
+    duplicateRejected && categoryFilterWorks && coeffDelWorks && disableStopsWorks && negativeAmountWorks &&
     logOK && moduleFilterWorks && resultFilterWorks && dateFilterWorks && detailWorks && pagerWorks &&
     scheduleOK && changeWorks && resetWorks && daysWorks && exportWorks && scheduleLogLinked &&
     englishClean &&
