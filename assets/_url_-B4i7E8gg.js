@@ -1,1 +1,0 @@
-import{d as s,o as a,a as r,b as o}from"./index-Cei4cv5M.js";const t={class:"h-full"},c=["src"],u=s({__name:"[url]",props:{url:{}},setup(e){return(l,n)=>(a(),r("div",t,[o("iframe",{id:"iframePage",class:"size-full",src:e.url},null,8,c)]))}});export{u as default};
