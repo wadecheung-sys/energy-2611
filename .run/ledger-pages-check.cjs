@@ -87,19 +87,27 @@ async function main () {
         stat: root.querySelector('.lp-statbar') ? 1 : 0,
         foot: root.querySelector('.lp-foot') ? 1 : 0,
         month: root.querySelector('.lp-month-title') ? 1 : 0,
+        greenColumnsOK: '${key}' !== 'collection_greenpower' || (
+          root.querySelectorAll('.lp-table thead th').length === 3 &&
+          !['分散式风电', '分布式光伏', '绿证抵扣'].some(w => txt.includes(w))
+        ),
         banned
       };
     })()`
     let r = await ev(inspect)
-    if (!r || r.__err || !(r.root === 1 && r.title === 1 && r.unit === 1 && r.rows > 0 && r.head >= 6 && r.stat === 1 && r.foot === 1 && r.month === 1 && r.banned.length === 0)) {
+    if (!r || r.__err || !(r.root === 1 && r.title === 1 && r.unit === 1 && r.rows > 0 &&
+      r.head >= (key === 'collection_greenpower' ? 3 : 6) && r.greenColumnsOK &&
+      r.stat === 1 && r.foot === 1 && r.month === 1 && r.banned.length === 0)) {
       await sleep(PAGE_WAIT)
       r = await ev(inspect)
     }
     const ok = ready && r && !r.__err && r.root === 1 && r.title === 1 && r.unit === 1 &&
-      r.rows > 0 && r.head >= 6 && r.stat === 1 && r.foot === 1 && r.month === 1 && r.banned.length === 0
+      r.rows > 0 && r.head >= (key === 'collection_greenpower' ? 3 : 6) && r.greenColumnsOK &&
+      r.stat === 1 && r.foot === 1 && r.month === 1 && r.banned.length === 0
     if (ok) okCount++
-    else bad.push(`${key}: rows=${r && r.rows} head=${r && r.head} title=${r && r.title} unit=${r && r.unit} stat=${r && r.stat} banned=${r && (r.banned || []).join(',')} err=${r && r.__err}`)
+    else bad.push(`${key}: rows=${r && r.rows} head=${r && r.head} title=${r && r.title} unit=${r && r.unit} stat=${r && r.stat} green=${r && r.greenColumnsOK} banned=${r && (r.banned || []).join(',')} err=${r && r.__err}`)
     if (key === 'collection_gasoline') await shot('ledger-gasoline.png')
+    if (key === 'collection_greenpower') await shot('ledger-greenpower.png')
     console.log('  page', key, ok ? 'OK' : 'BAD')
   }
   console.log('ledgerPagesOK=', okCount + '/' + PAGES.length, bad.length ? 'BAD=' + bad.join(' ; ') : '')

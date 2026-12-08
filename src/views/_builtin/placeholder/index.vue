@@ -54,7 +54,7 @@ const isUnitReport = computed(() => PAGE_CONTENT[pageKey.value]?.component === '
 /** 能耗监测·能耗报警：报警值 / 阈值 / 报警类型（能源单耗、能耗总耗）与处理状态 */
 const isEnergyAlarm = computed(() => PAGE_CONTENT[pageKey.value]?.component === 'energy-alarm');
 
-/** 系统管理·报警管理：配置能源单耗 / 能耗总耗报警阈值 */
+/** 系统管理·考核配置：配置能源单耗 / 能耗总耗报警阈值 */
 const isAlarmConfig = computed(() => PAGE_CONTENT[pageKey.value]?.component === 'alarm-config');
 
 /** 双碳管理·碳排放因子管理：国标 + 交通运输部港口行业碳因子库，用量 × 因子 = 碳排放 */

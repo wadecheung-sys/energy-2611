@@ -158,11 +158,12 @@ async function main () {
         orgOptions: root.querySelectorAll('.mc-org-select option').length,
         stat: root.querySelector('.mc-statbar') ? 1 : 0,
         metrics: txt.includes('表底数') && txt.includes('近 24 小时') && txt.includes('在线') ? 1 : 0,
+        noPeriod: !txt.includes('统计期') && root.querySelectorAll('.mc-toolbar .mc-field').length === 2 ? 1 : 0,
         banned
       };
     })()`)
     const ok = r && !r.__err && r.root === 1 && r.title === 1 && r.cards > 0 &&
-      r.orgOptions >= 29 && r.stat === 1 && r.metrics === 1 && r.banned.length === 0
+      r.orgOptions >= 29 && r.stat === 1 && r.metrics === 1 && r.noPeriod === 1 && r.banned.length === 0
     if (ok) monitorOK++
     else console.log('  MONITOR BAD', hash, JSON.stringify(r))
   }
@@ -185,7 +186,7 @@ async function main () {
   const afterStat = await ev("document.querySelector('.mc-statbar')?.innerText || ''")
   const orgFilterOK = filterChanged === true && afterCards > 0 && afterCards < beforeCards && beforeStat !== afterStat
 
-  // 点击卡片弹窗：基础信息 + 可筛选曲线 + 当日/当月/当年统计
+  // 点击卡片弹窗：基础信息 + 固定近 24 小时用量曲线 + 当日/当月/当年统计
   await ev(`(() => { const c = document.querySelector('.mc-card'); if (c) c.click(); return Boolean(c); })()`)
   await sleep(900)
   const modal = await ev(`(() => {
@@ -198,11 +199,11 @@ async function main () {
       canvas: m.querySelectorAll('.mc-chart canvas').length,
       selects: m.querySelectorAll('.mc-chart-bar select').length,
       periods: m.querySelectorAll('.mc-period-item').length,
-      labels: ['当日', '当月', '当年', '数据曲线'].every(x => t.includes(x))
+      labels: ['当日', '当月', '当年', '数据曲线', '近 24 小时'].every(x => t.includes(x))
     };
   })()`)
   const modalOK = Boolean(modal && modal.modal === 1 && modal.info >= 8 && modal.canvas === 1 &&
-    modal.selects === 2 && modal.periods === 3 && modal.labels)
+    modal.selects === 0 && modal.periods === 3 && modal.labels)
   console.log('orgFilterOK=', orgFilterOK, 'cards=', beforeCards + '->' + afterCards, 'modalOK=', modalOK, JSON.stringify(modal))
 
   // 6 个旧采集路由已删除：访问后不再渲染原版页（.lp-root / .legacy-tab）

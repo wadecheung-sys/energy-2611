@@ -3,7 +3,6 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as echarts from 'echarts';
 import {
   LOSS_PERIODS,
-  LOSS_SCOPES,
   LOSS_TARGET,
   buildLossModel,
   lossComposition,
@@ -23,15 +22,15 @@ const props = defineProps<{
 }>();
 
 const period = ref<LossPeriod>('day');
-const scope = ref<LossScope>('stat');
+const scope: LossScope = 'stat';
 const date = ref('2026-10-07');
 const refreshSeq = ref(0);
 const selectedUnit = ref('');
 const toast = ref('');
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 
-const model = computed(() => buildLossModel(period.value, date.value, refreshSeq.value, scope.value));
-const scopeLabel = computed(() => LOSS_SCOPES.find(s => s.key === scope.value)?.label || '统计线损');
+const model = computed(() => buildLossModel(period.value, date.value, refreshSeq.value, scope));
+const scopeLabel = '统计线损';
 
 function fmt(v: number, digits = 2): string {
   return v.toLocaleString('zh-CN', { maximumFractionDigits: digits });
@@ -90,7 +89,7 @@ const overUnits = computed(() => model.value.units.filter(u => u.status === '超
 
 const statbar = computed(() => {
   const m = model.value;
-  const scopeSum = m.units.reduce((s, u) => s + scopeLoss(u, scope.value), 0);
+  const scopeSum = m.units.reduce((s, u) => s + scopeLoss(u, scope), 0);
   return {
     nodes: 1 + m.stations.length + m.rooms.length + m.leaves.length,
     scopeSum: Math.round(scopeSum * 100) / 100,
@@ -104,7 +103,7 @@ const tableTotals = computed(() => {
   const units = model.value.units;
   const inbound = units.reduce((s, u) => s + u.inbound, 0);
   const outbound = units.reduce((s, u) => s + u.outbound, 0);
-  const loss = units.reduce((s, u) => s + scopeLoss(u, scope.value), 0);
+  const loss = units.reduce((s, u) => s + scopeLoss(u, scope), 0);
   return {
     inbound,
     outbound,
@@ -115,10 +114,6 @@ const tableTotals = computed(() => {
 
 function setPeriod(p: LossPeriod) {
   period.value = p;
-  selectedUnit.value = '';
-}
-function setScope(s: LossScope) {
-  scope.value = s;
   selectedUnit.value = '';
 }
 function query() {
@@ -137,26 +132,22 @@ function pickUnit(id: string) {
   selectedUnit.value = selectedUnit.value === id ? '' : id;
 }
 function download() {
-  const head = ['配电室', '所属变电所', '进线电量(kWh)', '出线电量(kWh)', '线损电量(kWh)', '线损率(%)', '目标值(%)', '较上期(%)', '状态', '固定损耗', '可变损耗', '管理线损'];
+  const head = ['配电室', '所属变电所', '进线电量(kWh)', '出线电量(kWh)', '线损电量(kWh)', '线损率(%)', '目标值(%)', '状态'];
   const body = model.value.units.map(u => [
     u.name,
     u.station,
     u.inbound,
     u.outbound,
-    scopeLoss(u, scope.value),
-    scopeRate(u, scope.value),
+    scopeLoss(u, scope),
+    scopeRate(u, scope),
     u.target,
-    u.prevRate,
-    u.status,
-    u.fixed,
-    u.variable,
-    u.unknown
+    u.status
   ].join(','));
   const blob = new Blob([`\ufeff${[head.join(','), ...body].join('\n')}`], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${props.title}_${scopeLabel.value}_${period.value}_${date.value}.csv`;
+  a.download = `${props.title}_${period.value}_${date.value}.csv`;
   a.click();
   URL.revokeObjectURL(url);
   showToast('已生成下载文件');
@@ -238,7 +229,7 @@ onMounted(() => {
   nextTick(renderChart);
   window.addEventListener('resize', onResize);
 });
-watch([period, scope, date, refreshSeq], () => nextTick(renderChart));
+watch([period, date, refreshSeq], () => nextTick(renderChart));
 onBeforeUnmount(() => {
   window.removeEventListener('resize', onResize);
   chart?.dispose();
@@ -260,18 +251,6 @@ onBeforeUnmount(() => {
           :data-period="p.key"
           @click="setPeriod(p.key)"
         >{{ p.label }}</button>
-      </div>
-      <span class="ll-sep"></span>
-      <div class="ll-tabs">
-        <button
-          v-for="s in LOSS_SCOPES"
-          :key="s.key"
-          type="button"
-          class="ll-tab"
-          :class="{ 'is-active': scope === s.key }"
-          :data-scope="s.key"
-          @click="setScope(s.key)"
-        >{{ s.label }}</button>
       </div>
       <span class="ll-label">选择日期：</span>
       <input v-model="date" class="ll-date" type="date" />
@@ -354,7 +333,7 @@ onBeforeUnmount(() => {
       <div class="ll-panel ll-trend">
         <div class="ll-panel-head">
           <span class="ll-panel-title">进线 / 出线 / 线损率趋势</span>
-          <span class="ll-panel-note">{{ LOSS_PERIODS.find(p => p.key === period)?.label }} · {{ scopeLabel }}</span>
+          <span class="ll-panel-note">{{ LOSS_PERIODS.find(p => p.key === period)?.label }}</span>
         </div>
         <div ref="chartEl" class="ll-chart"></div>
       </div>
@@ -381,7 +360,7 @@ onBeforeUnmount(() => {
     <div class="ll-panel ll-table-panel">
       <div class="ll-panel-head">
         <span class="ll-panel-title">进线 − 出线对比明细</span>
-        <span class="ll-panel-note">以配电室为单位 · 当前口径：{{ scopeLabel }}（{{ LOSS_SCOPES.find(s => s.key === scope)?.short }}）</span>
+        <span class="ll-panel-note">以配电室为单位</span>
       </div>
       <div class="ll-tablewrap">
         <table class="ll-table">
@@ -394,9 +373,7 @@ onBeforeUnmount(() => {
               <th>线损电量 (kWh)</th>
               <th>线损率 (%)</th>
               <th>目标值 (%)</th>
-              <th>较上期 (%)</th>
               <th>状态</th>
-              <th>固定 / 可变 / 管理</th>
             </tr>
           </thead>
           <tbody>
@@ -414,9 +391,7 @@ onBeforeUnmount(() => {
               <td class="ll-num is-loss">{{ fmt(scopeLoss(u, scope), 0) }}</td>
               <td class="ll-num" :class="{ 'is-over-num': scopeRate(u, scope) > u.target }">{{ fmt(scopeRate(u, scope)) }}</td>
               <td class="ll-num">{{ fmt(u.target) }}</td>
-              <td class="ll-num">{{ fmt(u.prevRate) }}</td>
               <td><span class="ll-status" :class="{ 'is-over': u.status === '超限' }">{{ u.status }}</span></td>
-              <td class="ll-num ll-split">{{ fmt(u.fixed, 0) }} / {{ fmt(u.variable, 0) }} / {{ fmt(u.unknown, 0) }}</td>
             </tr>
           </tbody>
           <tfoot>
@@ -427,7 +402,7 @@ onBeforeUnmount(() => {
               <td class="ll-num is-loss">{{ fmt(tableTotals.loss, 0) }}</td>
               <td class="ll-num">{{ fmt(tableTotals.rate) }}</td>
               <td class="ll-num">{{ fmt(LOSS_TARGET) }}</td>
-              <td colspan="3"></td>
+              <td></td>
             </tr>
           </tfoot>
         </table>
@@ -493,11 +468,6 @@ onBeforeUnmount(() => {
   background: #2f6bff;
   border-color: #2f6bff;
   color: #fff;
-}
-.ll-sep {
-  width: 1px;
-  height: 20px;
-  background: #2c4d86;
 }
 .ll-label {
   color: #8ea6cc;
@@ -910,9 +880,6 @@ onBeforeUnmount(() => {
 .ll-num.is-over-num {
   color: #ff7b7d;
   font-weight: 600;
-}
-.ll-split {
-  color: #8ea6cc;
 }
 .ll-status {
   display: inline-block;

@@ -48,7 +48,7 @@ export const REPORT_MEDIA: Array<{ key: ReportMedium; label: string; unit: strin
 ];
 
 export const REPORT_PERIODS: Array<{ key: ReportPeriod; label: string }> = [
-  { key: 'share', label: '分摊报表' },
+  { key: 'share', label: '分时报表' },
   { key: 'day', label: '日报表' },
   { key: 'month', label: '月报表' },
   { key: 'year', label: '年报表' }
@@ -56,8 +56,9 @@ export const REPORT_PERIODS: Array<{ key: ReportPeriod; label: string }> = [
 
 export const REPORT_SCOPES = ['唐港股份', '唐山港集团', '第一港埠公司', '第二港埠公司', '第三港埠公司', '煤炭公司', '物业公司', '铁路公司', '港机公司'];
 
-/** 周期列：分摊 / 日报按 1~31 日，月报按 1~12 月，年报按近 5 年 */
+/** 周期列：分时按所选日期的 24 小时，日报按 1~31 日，月报按 1~12 月，年报按近 5 年 */
 export function reportColumns(period: ReportPeriod): string[] {
+  if (period === 'share') return Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, '0')}:00`);
   if (period === 'month') return Array.from({ length: 12 }, (_, i) => `${i + 1}月`);
   if (period === 'year') return ['2022', '2023', '2024', '2025', '2026'];
   return Array.from({ length: 31 }, (_, i) => `${i + 1}日`);

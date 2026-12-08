@@ -5,18 +5,12 @@ import {
   buildCurve,
   buildDevices,
   buildPeriodStats,
-  CURVE_METRICS,
-  CURVE_RANGES,
   isUnder,
   METER_MEDIUMS,
   mediumOf,
   ORG_OPTIONS,
-  type CurveMetric,
-  type CurveRange,
   type MeterDevice
 } from '@/data/monitor-card';
-import { pad2 } from '@/data/org-energy';
-
 defineOptions({ name: 'MeterCardPage' });
 
 const props = defineProps<{
@@ -30,13 +24,8 @@ const now = new Date();
 
 const orgId = ref('all');
 const statusFilter = ref('all');
-const period = ref(`${now.getFullYear()}-${pad2(now.getMonth() + 1)}`);
-const year = computed(() => Number(period.value.slice(0, 4)));
-const month = computed(() => Number(period.value.slice(5, 7)));
-const periodOptions = computed(() => Array.from({ length: 6 }, (_, i) => {
-  const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-  return { value: `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`, label: `${d.getFullYear()} 年 ${d.getMonth() + 1} 月` };
-}));
+const year = now.getFullYear();
+const month = now.getMonth() + 1;
 
 const devices = ref<MeterDevice[]>([]);
 const active = ref<MeterDevice | null>(null);
@@ -49,7 +38,7 @@ function load() {
   window.clearTimeout(loadTimer);
   loading.value = true;
   loadTimer = window.setTimeout(() => {
-    devices.value = buildDevices(medium.value, year.value, month.value, refresh.value);
+    devices.value = buildDevices(medium.value, year, month, refresh.value);
     updatedAt.value = new Date().toLocaleTimeString('zh-CN', { hour12: false });
     loading.value = false;
   }, 320);
@@ -61,7 +50,7 @@ function onRefresh() {
 }
 
 onMounted(load);
-watch([medium, period], () => {
+watch(medium, () => {
   orgId.value = 'all';
   statusFilter.value = 'all';
   active.value = null;
@@ -106,9 +95,7 @@ function statusClass(s: string) {
   return s === '在线' ? 'st-online' : s === '离线' ? 'st-offline' : 'st-warn';
 }
 
-/* ---------------- 设备弹窗与曲线 ---------------- */
-const curveRange = ref<CurveRange>('24h');
-const curveMetric = ref<CurveMetric>('usage');
+/* ---------------- 设备弹窗与近 24 小时用量曲线 ---------------- */
 const chartEl = ref<HTMLElement | null>(null);
 let chart: echarts.ECharts | null = null;
 let ro: ResizeObserver | null = null;
@@ -142,10 +129,8 @@ function rgba(hex: string, alpha: number) {
 function renderChart() {
   if (!chartEl.value || !active.value) return;
   if (!chart) chart = echarts.init(chartEl.value);
-  const c = buildCurve(active.value, curveRange.value, curveMetric.value, refresh.value);
-  const metricLabel = CURVE_METRICS.find(m => m.key === curveMetric.value)?.label || '用量';
+  const c = buildCurve(active.value, '24h', 'usage', refresh.value);
   const color = medium.value.color;
-  const rangeKey = curveRange.value;
   chart.setOption({
     backgroundColor: 'transparent',
     animationDuration: 320,
@@ -157,7 +142,7 @@ function renderChart() {
       textStyle: { color: '#dbe7ff', fontSize: 12 },
       formatter: (p: any) => {
         const it = Array.isArray(p) ? p[0] : p;
-        return `${it.name}<br/>${metricLabel} <b>${fmt(Number(it.value))}</b> ${c.unit}`;
+        return `${it.name}<br/>用量 <b>${fmt(Number(it.value))}</b> ${c.unit}`;
       }
     },
     xAxis: {
@@ -166,7 +151,7 @@ function renderChart() {
       boundaryGap: false,
       axisLine: { lineStyle: { color: '#2d4a7a' } },
       axisTick: { show: false },
-      axisLabel: { color: '#8ea6cc', fontSize: 11, interval: rangeKey === '30d' ? 4 : rangeKey === '24h' ? 3 : 0 }
+      axisLabel: { color: '#8ea6cc', fontSize: 11, interval: 3 }
     },
     yAxis: {
       type: 'value',
@@ -198,8 +183,6 @@ function renderChart() {
 
 function openDevice(d: MeterDevice) {
   active.value = d;
-  curveRange.value = '24h';
-  curveMetric.value = 'usage';
 }
 
 function closeDevice() {
@@ -220,7 +203,7 @@ watch(active, async d => {
   }
 });
 
-watch([curveRange, curveMetric, refresh], () => {
+watch(refresh, () => {
   if (active.value) renderChart();
 });
 
@@ -248,12 +231,6 @@ onBeforeUnmount(() => {
           <option value="在线">在线</option>
           <option value="离线">离线</option>
           <option value="异常">异常</option>
-        </select>
-      </label>
-      <label class="mc-field">
-        <span class="mc-label">统计期</span>
-        <select v-model="period" class="mc-select">
-          <option v-for="p in periodOptions" :key="p.value" :value="p.value">{{ p.label }}</option>
         </select>
       </label>
       <button type="button" class="mc-btn is-primary" :disabled="loading" @click="onRefresh">
@@ -342,13 +319,7 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="mc-chart-bar">
-          <span class="mc-chart-title">数据曲线</span>
-          <select v-model="curveRange" class="mc-select is-sm">
-            <option v-for="r in CURVE_RANGES" :key="r.key" :value="r.key">{{ r.label }}</option>
-          </select>
-          <select v-model="curveMetric" class="mc-select is-sm">
-            <option v-for="m in CURVE_METRICS" :key="m.key" :value="m.key">{{ m.label }}</option>
-          </select>
+          <span class="mc-chart-title">数据曲线 · 近 24 小时</span>
           <span class="mc-chart-unit">单位：{{ active.unit }}</span>
         </div>
         <div ref="chartEl" class="mc-chart"></div>

@@ -150,7 +150,7 @@ export const NAV_MODULES: NavModule[] = [
       { key: 'user', title: '用户管理', desc: '账号、角色、所属组织与状态维护，支持重置密码' },
       { key: 'schedule', title: '班组排班', desc: '四班两倒排班管理与展示：四个班组、白夜两班、四天一循环，支持生成、换班与出勤统计' },
       { key: 'coefficient', title: '折算系数', desc: '以电能 kWh 为统一基准，维护 X 能源用量 → Y 电量的折算关系与互算' },
-      { key: 'alarm', title: '报警管理', desc: '按组织、报警类型与介质配置能源单耗 / 能耗总耗报警阈值' },
+      { key: 'alarm', title: '考核配置', desc: '按组织、报警类型与介质配置能源单耗 / 能耗总耗考核阈值' },
       { key: 'logs', title: '操作日志', desc: '按日期、模块、操作类型与结果查询操作留痕，支持详情与导出' }
     ]
   }

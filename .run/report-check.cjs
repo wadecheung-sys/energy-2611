@@ -1,5 +1,5 @@
 // 能耗报表·常规报表（原版「单位报表」）专项验收：
-// 无 KPI / 无图表 / 11 列表头 / 明细+合计 / 组织架构可展开 / 勾选联动 / 介质切换 / 无解释文字 / 0 异常
+// 无 KPI / 无图表 / 分时报表 24 小时列 / 明细+合计 / 组织架构可展开 / 勾选联动 / 介质切换 / 无解释文字 / 0 异常
 const { spawn } = require('child_process')
 const http = require('http')
 const fs = require('fs')
@@ -67,6 +67,7 @@ async function main () {
       canvas: document.querySelectorAll('canvas').length,
       mediumTabs: document.querySelectorAll('.rt-medium-tab').length,
       periodTabs: document.querySelectorAll('.rt-period-tab').length,
+      periodText: document.querySelector('.rt-period-row')?.innerText || '',
       heads: document.querySelectorAll('.rt-table thead th').length,
       rows: document.querySelectorAll('.rt-table tbody tr').length,
       total: document.querySelector('.rt-total')?.innerText || '',
@@ -127,11 +128,13 @@ async function main () {
   const periodOK = month.heads === 15 && month.head.includes('1月') && month.head.includes('12月')
 
   const pageOK = base.root === 1 && base.kpis === 0 && base.canvas === 0 &&
-    base.mediumTabs === 5 && base.periodTabs === 5 && base.heads === 34 &&
+    base.mediumTabs === 5 && base.periodTabs === 5 && base.heads === 27 &&
+    base.periodText.includes('分时报表') && !base.periodText.includes('分摊报表') &&
     base.rows >= 5 && base.total.includes('以上总计') &&
     base.nodes >= 10 && base.arrows >= 10 && base.checks >= 10 &&
     base.treeHead.includes('分类能耗') && base.unitLabel.includes('kWh') &&
-    base.headText.includes('1日') && base.headText.includes('31日') &&
+    base.headText.includes('00:00') && base.headText.includes('23:00') &&
+    !base.headText.includes('1日') && !base.headText.includes('31日') &&
     base.banned.length === 0 && base.explain.length === 0
   const pass = pageOK && expandOK && checkOK && queryOK && mediumOK && periodOK &&
     errors.length === 0 && netFail.length === 0

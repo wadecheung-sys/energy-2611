@@ -27,14 +27,14 @@ interface MediumConfig {
 }
 
 const SHARE_PERIODS: Array<{ key: PeriodKey; label: string }> = [
-  { key: 'share', label: '分摊报表' },
+  { key: 'share', label: '分时报表' },
   { key: 'day', label: '日报表' },
   { key: 'month', label: '月报表' },
   { key: 'year', label: '年报表' },
   { key: 'base', label: '表底数据' }
 ];
 const PLAIN_PERIODS: Array<{ key: PeriodKey; label: string }> = [
-  { key: 'share', label: '分摊报表' },
+  { key: 'share', label: '分时报表' },
   { key: 'day', label: '日报表' },
   { key: 'month', label: '月报表' },
   { key: 'year', label: '年报表' }
@@ -144,9 +144,10 @@ const activeChild = ref('');
 const meta = computed(() => MEDIA[medium.value]);
 const periods = computed(() => meta.value.periods);
 
-/** 周期列：分摊/日报/表底按逐日 1~31，月报按 1~12，年报按近 5 年 */
+/** 周期列：分时按所选日期的 24 小时，日报/表底按逐日 1~31，月报按 1~12，年报按近 5 年 */
 const columns = computed(() => {
   const p = period.value;
+  if (p === 'share') return Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, '0')}:00`);
   if (p === 'month') return Array.from({ length: 12 }, (_, i) => `${i + 1}月`);
   if (p === 'year') return ['2022', '2023', '2024', '2025', '2026'];
   return Array.from({ length: 31 }, (_, i) => `${i + 1}日`);

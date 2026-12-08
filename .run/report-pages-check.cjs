@@ -1,6 +1,6 @@
 // 能耗报表·公司报表 / 重点能耗设备报表 / 线损率报表 专项验收
 // 公司报表：组织架构 4 级（末级班组）；设备报表：设备 3 级（末级单台设备）；线损率：进线 − 出线 = 无效损耗
-// 断言：维度树层级与末级精度、展开/勾选联动、介质/周期切换、线损公式、口径联动、超限、禁用词/NaN、0 异常
+// 断言：维度树层级与末级精度、展开/勾选联动、介质/周期切换、线损公式、固定统计口径、超限、禁用词/NaN、0 异常
 const { spawn } = require('child_process')
 const http = require('http')
 const fs = require('fs')
@@ -49,6 +49,10 @@ async function main () {
     if (r.result && r.result.exceptionDetails) return { __err: r.result.exceptionDetails.text }
     return r.result.result.value
   }
+  const shot = async name => {
+    const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })
+    fs.writeFileSync(path.join(__dirname, name), Buffer.from(r.result.data, 'base64'))
+  }
   const go = async (hash, sel) => {
     await ev(`location.hash = '#${hash}'`)
     for (let i = 0; i < 50; i++) {
@@ -86,6 +90,8 @@ async function main () {
       heads: document.querySelectorAll('.dr-table thead th').length,
       mediumTabs: document.querySelectorAll('.dr-medium-tab').length,
       periodTabs: document.querySelectorAll('.dr-period-tab').length,
+      periodText: document.querySelector('.dr-period-row')?.innerText || '',
+      headText: document.querySelector('.dr-table thead')?.innerText || '',
       lv1: document.querySelectorAll('.dr-lv-1').length,
       lv2: document.querySelectorAll('.dr-lv-2').length,
       lv3: document.querySelectorAll('.dr-lv-3').length,
@@ -134,7 +140,10 @@ async function main () {
   const companyOK = companyBase.variant === 'company' && companyBase.treeHead.includes('组织架构') &&
     companyBase.th[2] === '班组' && companyBase.firstCols.length === 3 &&
     /A 班|B 班/.test(companyBase.firstCols[2] || '') &&
-    companyBase.heads === 34 && companyBase.mediumTabs === 5 && companyBase.periodTabs === 4 &&
+    companyBase.heads === 27 && companyBase.mediumTabs === 5 && companyBase.periodTabs === 4 &&
+    companyBase.periodText.includes('分时报表') && !companyBase.periodText.includes('分摊报表') &&
+    companyBase.headText.includes('00:00') && companyBase.headText.includes('23:00') &&
+    !companyBase.headText.includes('1日') && !companyBase.headText.includes('31日') &&
     companyBase.lv1 > 0 && companyBase.lv2 > 0 && companyBase.lv3 > 0 &&
     companyLv4 > 0 && /A 班|B 班/.test(companyTeamNames) &&
     afterRows > beforeRows && afterStat !== beforeStat &&
@@ -197,6 +206,8 @@ async function main () {
       compText: document.querySelector('.ll-comp-total')?.innerText || '',
       canvas: document.querySelectorAll('.ll-chart canvas').length,
       rows: document.querySelectorAll('.ll-table tbody tr').length,
+      tableHeads: document.querySelectorAll('.ll-table thead th').length,
+      tableHeadText: document.querySelector('.ll-table thead')?.innerText || '',
       over: document.querySelectorAll('.ll-status.is-over').length,
       overItems: document.querySelectorAll('.ll-over-item').length,
       statbar: document.querySelector('.ll-statbar')?.innerText || '',
@@ -207,22 +218,11 @@ async function main () {
     };
   })()`)
   const lossWords = await bannedOf()
+  await shot('report-loss.png')
   // 统计线损口径下：进线 − 出线 ≈ 线损电量
   const formulaOK = Math.abs(lossBase.in - lossBase.out - lossBase.loss) <= 3 && lossBase.loss > 0
 
-  // 口径切换：理论线损 → 线损电量列变化
-  const statLossCell = lossBase.cells[4]
-  await ev("document.querySelector('.ll-tab[data-scope=\"tech\"]')?.click()")
-  await sleep(500)
-  const techLossCell = await ev("document.querySelector('.ll-table tbody tr td:nth-child(5)')?.innerText.trim()")
-  await ev("document.querySelector('.ll-tab[data-scope=\"manage\"]')?.click()")
-  await sleep(500)
-  const manageLossCell = await ev("document.querySelector('.ll-table tbody tr td:nth-child(5)')?.innerText.trim()")
-  const scopeOK = techLossCell !== statLossCell && manageLossCell !== techLossCell && manageLossCell !== statLossCell
-
-  // 周期切换 → KPI 数值变化
-  await ev("document.querySelector('.ll-tab[data-scope=\"stat\"]')?.click()")
-  await sleep(300)
+  // 周期切换 → KPI 数值变化（线损口径固定，无口径切换项）
   const kpiBefore = lossBase.kpiTexts[0]
   await ev("document.querySelector('.ll-tab[data-period=\"month\"]')?.click()")
   await sleep(600)
@@ -242,9 +242,11 @@ async function main () {
 
   const lossOK = lossBase.kpis === 4 && lossBase.stages === 4 && lossBase.links === 3 &&
     lossBase.compRows === 3 && lossBase.canvas >= 1 && lossBase.rows >= 8 &&
-    lossBase.over > 0 && lossBase.overItems > 0 && lossBase.scopeTabs === 3 && lossBase.periodTabs === 3 &&
+    lossBase.over > 0 && lossBase.overItems > 0 && lossBase.scopeTabs === 0 && lossBase.periodTabs === 3 &&
+    lossBase.cells.length === 8 && lossBase.tableHeads === 8 &&
+    !lossBase.tableHeadText.includes('较上期') && !lossBase.tableHeadText.includes('固定 / 可变 / 管理') &&
     lossBase.hasFormula && lossBase.compText.includes('统计线损') &&
-    formulaOK && scopeOK && periodOK && refreshOK && stageLossOK &&
+    formulaOK && periodOK && refreshOK && stageLossOK &&
     lossWords.banned.length === 0 && lossWords.explain.length === 0 && !lossWords.bad
 
   const r = {
@@ -256,7 +258,7 @@ async function main () {
     loss: { lossOK, kpis: lossBase.kpis, stages: lossBase.stages, links: lossBase.links,
       compRows: lossBase.compRows, canvas: lossBase.canvas, rows: lossBase.rows, over: lossBase.over,
       formula: `${lossBase.in} - ${lossBase.out} = ${lossBase.loss}`, formulaOK,
-      scope: [statLossCell, techLossCell, manageLossCell], scopeOK, periodOK, refreshOK, stageLossOK, words: lossWords },
+      scopeTabs: lossBase.scopeTabs, tableHeads: lossBase.tableHeads, periodOK, refreshOK, stageLossOK, words: lossWords },
     errors, netFail: netFail.length, netAborted: netAborted.length
   }
   console.log(JSON.stringify(r, null, 1))

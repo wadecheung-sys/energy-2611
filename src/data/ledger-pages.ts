@@ -15,8 +15,8 @@ export interface LedgerPageConfig {
 /** 组织列沿用原版页面已有的单位名，量纲统一后合计可直接求和 */
 const ORG_COLUMNS = ['一公司', '二公司', '煤炭', '物业', '铁路公司'];
 
-/** 绿电购电按购电来源分列，量纲统一（kWh）后合计可直接求和 */
-const GREEN_POWER_COLUMNS = ['分散式风电', '分布式光伏', '外购绿电', '绿证抵扣'];
+/** 绿电购电仅录入外购绿电，量纲统一为 kWh */
+const GREEN_POWER_COLUMNS = ['外购绿电'];
 
 export const LEDGER_PAGES: Record<string, LedgerPageConfig> = {
   collection_gasoline: {
@@ -65,7 +65,7 @@ export const LEDGER_PAGES: Record<string, LedgerPageConfig> = {
     unit: 'kWh',
     dept: '第一分公司',
     columns: GREEN_POWER_COLUMNS,
-    base: [18600, 12400, 26300, 4700]
+    base: [26300]
   }
 };
 

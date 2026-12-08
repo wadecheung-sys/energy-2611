@@ -89,7 +89,7 @@ async function main () {
   let sysChildren = await readGroup('系统管理')
   if (sysChildren.length < 6) { await toggleGroup('系统管理'); await sleep(700); sysChildren = await readGroup('系统管理') }
   const childrenText = sysChildren.join(' | ')
-  const newNamesOK = ['组织架构', '用户管理', '班组排班', '折算系数', '操作日志', '报警管理'].every(n => childrenText.includes(n))
+  const newNamesOK = ['组织架构', '用户管理', '班组排班', '折算系数', '操作日志', '考核配置'].every(n => childrenText.includes(n))
   const oldNamesGone = ['报表管理', '操作记录'].every(n => !childrenText.includes(n))
   const onlySix = sysChildren.filter(x => x && x.length && x !== '系统管理').length === 6
 
@@ -460,13 +460,13 @@ async function main () {
   await sleep(400)
   const scheduleLogLinked = (await ev("document.body.innerText.includes('班组排班')")) === true
 
-  // 7) 报警管理：阈值配置（保持跨页联动）
+  // 7) 考核配置：阈值配置（保持跨页联动）
   await go('system/alarm', '.ac-page')
   await shot('system-alarm-config.png')
   const alarmCfg = await ev(`(() => {
     const t = document.body.innerText;
     return {
-      title: t.includes('报警管理'),
+      title: t.includes('考核配置') && !t.includes('报警管理'),
       root: Boolean(document.querySelector('.ac-page')),
       heads: Array.from(document.querySelectorAll('.sy-table thead th')).map(e => e.textContent.trim()),
       rows: document.querySelectorAll('.sy-table tbody tr').length,
